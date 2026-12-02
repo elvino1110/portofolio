@@ -49,79 +49,9 @@ function famById(id){ for(var i=0;i<FAMS.length;i++) if(FAMS[i].id===id) return 
 /* ================= mesin ================= */
 // struktur seperti SAP PM: mesin (functional location level 1) -> bagian (fun loc level 2) -> komponen (BOM)
 // struktur mengikuti functional location SAP PM (contoh dari export BOM 27 Okt 2026): plant UVD5 -> mesin -> bagian -> BOM
-var FAC_SECS = [["UNW00","Unwind 01","UNW"],["UNW01","Unwind 02","UNW"],["DCR00","Dancer roll","DCR"],["MBS00","Emboss","EMB"],["FLD00","Folding","FLD"],["LGS00","Log saw","LSW"],["ABSW0","Auto bandsaw","SAW"],["APCKL","Auto pack kiloan","PCK"],["MTR00","Motor","DRV"],["VCP00","Vacuum pump A","VCP"]];
-var IFD_SECS = [["UNW00","Unwind 01","UNW"],["UNW01","Unwind 02","UNW"],["MBS00","Emboss","EMB"],["FLD00","Interfolder","FLD"],["CUT00","Cutting","CUT"],["STK00","Stacker / counter","STK"],["MTR00","Motor","DRV"]];
-var OTH_SECS = [["UNW00","Unwind 01","UNW"],["MBS00","Emboss","EMB"],["FLD00","Folding","FLD"],["STK00","Stacker / counter","STK"],["PCK00","Packing","WRAP"],["MTR00","Motor","DRV"]];
-var F26_SECS = [["UNW00","Unwind 01","UNW"],["UNW01","Unwind 02","UNW"],["UNW02","Unwind 03","UNW"],["UNW03","Unwind 04","UNW"],["DCR00","Dancer roll","DCR"],["MBS00","Emboss","EMB"],["FLD00","Folding","FLD26"],["LGS00","Log saw","LSW"],["ABSW0","Auto bandsaw","SAW"],["MBSW0","Bandsaw manual","SAW"],["APCKL","Auto pack kiloan","PCK"],["MTR00","Motor","DRV"],["PNL00","Panel control folding","PNL"],["PNLCT","Panel cutting auto bandsaw","PNL"],["PNLPC","Panel packing kiloan","PNL"],["VCP00","Vacuum pump A","VCP"],["VCP01","Vacuum pump B","VCP"]];
-var MACHINES = [
-  { id:"FCI26", name:"Facial 26", fl:"UVD5-FCI26", secs:F26_SECS },
-  { id:"FCI40", name:"Facial 40", fl:"UVD5-FCI40", secs:F26_SECS },   // mesin uji foto: bagian sama dengan Facial 26, semua barang berfoto asli ada di BOM-nya
-  { id:"FCI28", name:"Facial 28", fl:"UVD5-FCI28", secs:FAC_SECS },
-  { id:"FCI29", name:"Facial 29", fl:"UVD5-FCI29", secs:FAC_SECS },
-  { id:"FCI30", name:"Facial 30", fl:"UVD5-FCI30", secs:FAC_SECS },
-  { id:"FCI31", name:"Facial Interfold 31", fl:"UVD5-FCI31", secs:IFD_SECS },
-  { id:"FCI33", name:"Facial Interfold 33", fl:"UVD5-FCI33", secs:IFD_SECS },
-  { id:"NAP",   name:"Napkin machine", fl:"UVD5-NAP", secs:OTH_SECS },
-  { id:"MTF",   name:"M fold machine", fl:"UVD5-MTF", secs:OTH_SECS },
-  { id:"HKY",   name:"Handkerchief machine", fl:"UVD5-HKY", secs:OTH_SECS },
-  { id:"POC",   name:"Pocket machine", fl:"UVD5-POC", secs:OTH_SECS }
-];
-// komponen per jenis bagian: [no material, qty terpasang]
-var SEC_TPL = {
-  UNW:{ name:"Unwind",          bom:[["2001012",2],["2001005",4],["2001081",2],["2001102",3],["2001061",1],["2001321",2],["2001280",1],["2001141",2]] },
-  EMB:{ name:"Embosser",        bom:[["2001014",2],["2001011",4],["2001013",2],["2001220",1],["2001221",1],["2001120",1],["2001060",1],["2001080",2]] },
-  FLD:{ name:"Folding",         bom:[["2001015",4],["2001302",6],["2001441",8],["2001041",4],["2001040",2],["2001007",6],["2001003",4],["2001121",2],["2001260",3],["2001300",8],["2001140",2]] },
-  REW:{ name:"Rewinder",        bom:[["2001041",2],["2001005",4],["2001120",1],["2001061",1],["2001320",3],["2001340",1],["2001004",2]] },
-  LSW:{ name:"Log saw",         bom:[["2001240",1],["2001012",2],["2001007",2],["2001100",3],["2001101",3],["2001142",2],["2001340",1]] },
-  PCK:{ name:"Packing",         bom:[["2001400",1],["2001420",1],["2001303",4],["2001261",4],["2001281",2],["2001301",8],["2001320",4],["2001360",3],["2001180",1],["2001200",2]] },
-  TAIL:{ name:"Tail sealer",    bom:[["2001261",2],["2001281",1],["2001301",4],["2001160",4],["2001062",1]] },
-  FEED:{ name:"Infeed",         bom:[["2001181",1],["2001200",2],["2001201",1],["2001001",4],["2001002",4],["2001320",2]] },
-  SAW:{ name:"Saw head",        bom:[["2001240",1],["2001012",2],["2001007",2],["2001100",4],["2001101",4],["2001142",2],["2001340",1],["2001010",2]] },
-  OUT:{ name:"Outfeed",         bom:[["2001181",1],["2001201",2],["2001002",4],["2001321",2],["2001103",2]] },
-  STK:{ name:"Stacker / counter",bom:[["2001181",1],["2001200",2],["2001201",2],["2001320",3],["2001161",2],["2001043",2]] },
-  CUT:{ name:"Cutting",         bom:[["2001242",2],["2001241",1],["2001002",4],["2001001",2],["2001122",1]] },
-  WRAP:{ name:"Wrapping / sealer",bom:[["2001400",1],["2001420",2],["2001303",6],["2001380",2],["2001442",8],["2001260",3],["2001280",2],["2001300",6],["2001160",4],["2001361",2],["2001062",1],["2001042",2]] },
-  DCR:{ name:"Dancer roll",     bom:[["2001061",1],["2001005",4],["2001280",1],["2001041",2],["2001321",1]] },
-  VCP:{ name:"Vacuum pump",     bom:[["2001010",2],["2001161",2],["2001341",1],["2001104",2],["2001140",2]] },
-  PNL:{ name:"Panel",           bom:[["2001360",4],["2001361",2],["2001260",1],["2001320",2]] },
-  FLD26:{ name:"Folding",       bom:[["2005001",4],["2005002",2],["2005003",8],["2005004",2],["2005005",6],["2005006",6],["2005007",1],["2005008",128],["2005009",100],["2005010",4],["2005011",8],["2005012",1],["2005013",5],["2005014",1],["2005015",8],["2005016",24],["2005017",4],["2005018",40],["2005019",60],["2005020",1],["2005021",8],["2005022",100],["2005023",4],["2005024",64],["2005025",4],["2005026",4],["2005027",24],["2005028",2],["2005029",3],["2005030",20],["2005031",2],["2005032",2],["2005033",3],["2005034",1],["2005035",1],["2005036",4],["2005037",8],["2005038",3],["2005039",4],["2005040",2],["2005041",6],["2005042",3],["2005043",64],["2005044",2],["2005045",64],["2005046",8],["2005047",34],["2005048",8],["2005049",2]] },
-  DRV:{ name:"Drive",           bom:[["2001202",1],["2001123",1],["2001460",1],["2001440",4],["2001341",1],["2001104",3],["2001182",1],["2001080",2],["2001361",1],["2001103",2]] }
-};
+// Tidak ada mesin bawaan: mesin, fun loc, dan BOM hanya berasal dari Excel yang diimpor di Master data (disimpan di Firestore).
+var MACHINES = [];
 var SECTIONS = [];
-(function(){
-  var seed = 3; function rnd(){ seed = (seed*1103515245+12345)%2147483648; return seed/2147483648; }
-  var keep = { "2001041":1, "2001007":1, "2001012":1, "2001061":1 };
-  MACHINES.forEach(function(m){
-    m.secs.forEach(function(sx){
-      var code = sx[0], t = SEC_TPL[sx[2]], real = sx[2]==="FLD26";
-      var bom = t.bom.filter(function(b, i){ return real || i<3 || keep[b[0]] || rnd()<0.8; }).map(function(b){ return { mat:b[0], q:b[1] }; });
-      SECTIONS.push({ m:m.id, code:code, name:sx[1], fl:m.fl+"-"+code, bom:bom, real:real });
-    });
-  });
-})();
-// Facial 40 = mesin uji pencarian foto: semua barang yang punya foto asli dimasukkan ke fun loc yang masuk akal
-var F40_PHOTO_BOM = {
-  UNW00:[["2001012",2],["2001061",1],["2001041",2]],
-  UNW01:[["2001014",2],["2001061",1]],
-  DCR00:[["2001041",2],["2001061",1],["2001007",2]],
-  MBS00:[["2001014",2],["2001123",1],["2001460",1]],
-  FLD00:[["2001004",4],["2005040",2],["2001015",4],["2001007",6],["2001041",4],["2001302",6],["2001303",4],["2001441",8],["2001442",8]],
-  LGS00:[["2001012",2],["2001440",4]],
-  ABSW0:[["2001202",1],["2001123",1]],
-  APCKL:[["2001400",1],["2001420",1],["2001380",2],["2001303",4]],
-  MTR00:[["2001202",1],["2001460",1],["2001440",4]],
-  PNL00:[["2001061",2]],
-  VCP00:[["2001380",2],["2001302",2]],
-  VCP01:[["2001380",2],["2001302",2]]
-};
-(function(){
-  Object.keys(F40_PHOTO_BOM).forEach(function(code){
-    var sc = SECTIONS.filter(function(z){ return z.m==="FCI40" && z.code===code; })[0]; if(!sc) return;
-    F40_PHOTO_BOM[code].slice().reverse().forEach(function(x){ if(!sc.bom.some(function(b){ return b.mat===x[0]; })) sc.bom.unshift({ mat:x[0], q:x[1] }); });
-  });
-})();
-// part drawing hanya untuk mesin tertentu (dibuat workshop atas request user)
-(function(){ var x = SECTIONS.filter(function(z){ return z.m==="FCI28" && z.code==="MBS00"; })[0]; if(x) x.bom.unshift({ mat:"2001480", q:1 }); })();
 function sectionsOf(machine){ return SECTIONS.filter(function(x){ return x.m===machine; }); }
 function sectionOf(machine, code){ for(var i=0;i<SECTIONS.length;i++) if(SECTIONS[i].m===machine && SECTIONS[i].code===code) return SECTIONS[i]; return null; }
 // komponen BOM: 1 bagian, atau semua bagian 1 mesin
@@ -136,184 +66,12 @@ function whereUsed(mat){ return SECTIONS.filter(function(x){ return x.bom.some(f
 function secName(machine, code){ var x = sectionOf(machine, code); return x ? x.name : (code||""); }
 function machineById(id){ for(var i=0;i<MACHINES.length;i++) if(MACHINES[i].id===id) return MACHINES[i]; return null; }
 
-/* ================= katalog contoh (no material fiktif) ================= */
-// foto asli dari gudang: seluruhnya dipakai sebagai foto katalog (pencarian foto = foto ke foto)
-var BASE_PHOTOS = {
-  "2001041": ["sp-img/rodend-1.jpg","sp-img/rodend-2.jpg","sp-img/rodend-3.jpg"],
-  "2001007": ["sp-img/bearing-1.jpg","sp-img/bearing-2.jpg","sp-img/bearing-3.jpg"],
-  "2001012": ["sp-img/timken6309-1.jpg"],
-  "2001061": ["sp-img/pot-1.jpg","sp-img/pot-2.jpg","sp-img/pot-3.jpg"],
-  "2001202": ["sp-img/2001202-1.jpg", "sp-img/2001202-2.jpg"],
-  "2001004": ["sp-img/2001004-1.jpg","sp-img/2001004-2.jpg","sp-img/2001004-3.jpg"],
-  "2005040": ["sp-img/2001004-1.jpg","sp-img/2001004-2.jpg","sp-img/2001004-3.jpg"],
-  "2001014": ["sp-img/2001014-1.jpg","sp-img/2001014-2.jpg"],
-  "2001460": ["sp-img/2001460-1.jpg", "sp-img/2001460-2.jpg", "sp-img/2001460-3.jpg"],
-  "2001442": ["sp-img/2001442-1.jpg", "sp-img/2001442-2.jpg"],
-  "2001441": ["sp-img/2001441-1.jpg", "sp-img/2001441-2.jpg"],
-  "2001440": ["sp-img/2001440-1.jpg", "sp-img/2001440-2.jpg"],
-  "2001303": ["sp-img/2001303-1.jpg", "sp-img/2001303-2.jpg", "sp-img/2001303-3.jpg"],
-  "2001302": ["sp-img/2001303-1.jpg", "sp-img/2001302-2.jpg", "sp-img/2001302-3.jpg"],
-  "2001420": ["sp-img/2001420-1.jpg", "sp-img/2001420-2.jpg", "sp-img/shot-cb.jpg"],
-  "2001123": ["sp-img/2001123-1.jpg", "sp-img/2001123-2.jpg"],
-  "2001400": ["sp-img/2001400-1.jpg", "sp-img/2001400-2.jpg", "sp-img/2001400-3.jpg", "sp-img/shot-sb.jpg"],
-  "2001015": ["sp-img/2001015-1.jpg", "sp-img/2001015-2.jpg"],
-  "2001380": ["sp-img/2001380-1.jpg", "sp-img/2001380-2.jpg", "sp-img/shot-hc.jpg"],
-  // foto asli auto wrap (Data_AutoWrap)
-  "21065904": ["sp-img/21065904-1.jpg", "sp-img/21065904-2.jpg", "sp-img/21065904-3.jpg", "sp-img/21065904-4.jpg", "sp-img/21065904-5.jpg"],
-  "20996873": ["sp-img/20996873-1.jpg", "sp-img/20996873-2.jpg"],
-  "20002957": ["sp-img/20002957-1.jpg", "sp-img/20002957-2.jpg", "sp-img/20002957-3.jpg", "sp-img/20002957-4.jpg"],
-  "21135587": ["sp-img/21135587-1.jpg", "sp-img/21135587-2.jpg"],
-  "21102323": ["sp-img/21064548-1.jpg", "sp-img/21064548-2.jpg", "sp-img/21064548-3.jpg", "sp-img/21064548-4.jpg", "sp-img/21064548-5.jpg", "sp-img/21064548-6.jpg", "sp-img/21064548-7.jpg"] /*ditukar*/ ,
-  "21064548": ["sp-img/21102323-1.jpg", "sp-img/21102323-2.jpg", "sp-img/21102323-3.jpg", "sp-img/21102323-4.jpg", "sp-img/21102323-5.jpg", "sp-img/21102323-6.jpg"]
-};
-// Facial 42 = salinan Facial 40 (bagian & BOM sama), Unwind hanya sampai 03, "Auto pack kiloan" diganti "Auto wrap":
-// isi Auto wrap = barang auto pack Facial 40 yang punya foto + 6 no material baru
-var AW_BOM_NEW = [["21065904",4], ["20996873",1], ["20002957",6], ["21135587",1], ["21102323",2], ["21064548",2]];
-(function(){
-  var f40 = sectionsOf("FCI40"), idx = -1;
-  MACHINES.forEach(function(m, i){ if(m.id==="FCI40") idx = i; });
-  MACHINES.splice(idx+1, 0, { id:"FCI42", name:"Facial 42", fl:"UVD5-FCI42", secs:[] });
-  f40.forEach(function(z){
-    if(z.code==="UNW03") return;
-    var aw = z.code==="APCKL", code = aw ? "AWRAP" : z.code, bom = z.bom.map(function(b){ return { mat:b.mat, q:b.q }; });
-    if(aw){ bom = bom.filter(function(b){ return BASE_PHOTOS[b.mat]; }); AW_BOM_NEW.forEach(function(x){ bom.push({ mat:x[0], q:x[1] }); }); }
-    SECTIONS.push({ m:"FCI42", code:code, name:aw ? "Auto wrap" : z.name, fl:"UVD5-FCI42-"+code, bom:bom, real:z.real });
-  });
-})();
+/* ================= katalog: tidak ada barang atau foto bawaan =================
+   Barang diisi dari Excel BOM (CAT.items), foto dari unggahan di Master data. */
+var BASE_PHOTOS = {};
 var SAMPLE_SHOTS = [];
-var ITEMS_SRC = [
-  // mat, fam, nama, brand, spesifikasi, kata kunci ukuran
-  ["2001001","bb","Bearing 6203-2RS","SKF","17 × 40 × 12 mm, seal karet 2 sisi","6203"],
-  ["2001002","bb","Bearing 6204-2RS","SKF","20 × 47 × 14 mm, seal karet 2 sisi","6204"],
-  ["2001003","bb","Bearing 6205-2RS","NSK","25 × 52 × 15 mm, seal karet 2 sisi","6205"],
-  ["2001004","bb","Bearing 6205-ZZ","NSK","25 × 52 × 15 mm, tutup besi 2 sisi","6205"],
-  ["2001005","bb","Bearing 6206-ZZ","FAG","30 × 62 × 16 mm, tutup besi 2 sisi","6206"],
-  ["2001006","bb","Bearing 6006 terbuka","NACHI","30 × 55 × 13 mm, tanpa seal","6006"],
-  ["2001007","bb","Bearing 6007 terbuka","NACHI","35 × 62 × 14 mm, tanpa seal","6007"],
-  ["2001008","bb","Bearing 6008 terbuka","NACHI","40 × 68 × 15 mm, tanpa seal","6008"],
-  ["2001010","bb","Bearing 6305-2RS","SKF","25 × 62 × 17 mm, seal karet 2 sisi","6305"],
-  ["2001011","bb","Bearing 6308-ZZ","TIMKEN","40 × 90 × 23 mm, tutup besi 2 sisi","6308"],
-  ["2001012","bb","Bearing 6309-ZZ","TIMKEN","45 × 100 × 25 mm, tutup besi 2 sisi","6309"],
-  ["2001013","bb","Bearing 6310-ZZ","TIMKEN","50 × 110 × 27 mm, tutup besi 2 sisi","6310"],
-  ["2001040","re","Rod end male M10","IKO","Ulir luar M10 kanan, lubang 10 mm, nipple gemuk","M10"],
-  ["2001041","re","Rod end male M12","IKO","Ulir luar M12 kanan, lubang 12 mm, nipple gemuk","M12"],
-  ["2001042","re","Rod end male M16","IKO","Ulir luar M16 kanan, lubang 16 mm, nipple gemuk","M16"],
-  ["2001043","re","Rod end female M12","IKO","Ulir dalam M12 kanan, lubang 12 mm","M12"],
-  ["2001060","pot","Potensiometer 5 kΩ","Bourns","Rotary 10 putaran, poros 6 mm","5K"],
-  ["2001061","pot","Potensiometer 10 kΩ","Bourns","Rotary 10 putaran, poros 6 mm, terminal solder","10K"],
-  ["2001062","pot","Potensiometer 1 kΩ","Vishay","Rotary 1 putaran, poros 6 mm","1K"],
-  ["2001080","pb","Pillow block UCP205","Asahi","Poros 25 mm, housing besi tuang","UCP205"],
-  ["2001081","pb","Pillow block UCP208","Asahi","Poros 40 mm, housing besi tuang","UCP208"],
-  ["2001100","vb","V-belt B-52","Gates","Penampang B (17 mm), panjang dalam 52 inci","B52"],
-  ["2001101","vb","V-belt B-54","Gates","Penampang B (17 mm), panjang dalam 54 inci","B54"],
-  ["2001102","vb","V-belt B-60","Bando","Penampang B (17 mm), panjang dalam 60 inci","B60"],
-  ["2001103","vb","V-belt A-40","Bando","Penampang A (13 mm), panjang dalam 40 inci","A40"],
-  ["2001104","vb","V-belt SPA 1250","Optibelt","Penampang SPA, panjang 1.250 mm","SPA1250"],
-  ["2001120","tb","Timing belt 8M-1200-30","Gates","Pitch 8 mm, panjang 1.200 mm, lebar 30 mm","8M1200"],
-  ["2001121","tb","Timing belt 5M-800-25","Gates","Pitch 5 mm, panjang 800 mm, lebar 25 mm","5M800"],
-  ["2001122","tb","Timing belt T10-1010","Optibelt","Pitch 10 mm, panjang 1.010 mm, lebar 25 mm","T10"],
-  ["2001140","os","Oil seal 35 × 52 × 7","NOK","TC, karet NBR","35x52x7"],
-  ["2001141","os","Oil seal 40 × 62 × 8","NOK","TC, karet NBR","40x62x8"],
-  ["2001142","os","Oil seal 45 × 65 × 10","NOK","TC, karet NBR","45x65x10"],
-  ["2001160","or","O-ring 50 × 3","NOK","NBR 70 shore","50x3"],
-  ["2001161","or","O-ring 80 × 5","NOK","NBR 70 shore","80x5"],
-  ["2001180","ch","Rantai RS50","Tsubaki","Pitch 5/8\", 1 rol = 10 ft","RS50"],
-  ["2001181","ch","Rantai RS60","Tsubaki","Pitch 3/4\", 1 rol = 10 ft","RS60"],
-  ["2001182","ch","Rantai RS80","Tsubaki","Pitch 1\", 1 rol = 10 ft","RS80"],
-  ["2001200","sk","Sprocket RS60 18T","Tsubaki","18 gigi, bore pilot","RS60-18"],
-  ["2001201","sk","Sprocket RS60 24T","Tsubaki","24 gigi, bore pilot","RS60-24"],
-  ["2001220","cp","Jaw coupling L-100","Lovejoy","Dengan spider karet","L100"],
-  ["2001221","cp","Spider coupling L-100","Lovejoy","Karet pengganti L-100","L100"],
-  ["2001240","kn","Blade log saw Ø610 mm","Lokal (drawing)","Ø610 × 3 mm, bore 60 mm; batas pakai 50 cm","610"],
-  ["2001241","kn","Pisau perforasi 300 mm","Lokal (drawing)","Panjang 300 mm, 24 gigi","PERF300"],
-  ["2001242","kn","Pisau slitter Ø150 mm","Lokal (drawing)","Ø150 × 1,5 mm","SLIT150"],
-  ["2001260","sv","Solenoid valve 5/2 24 VDC","SMC","Port 1/4\", single coil","5/2"],
-  ["2001261","sv","Solenoid valve 3/2 24 VDC","Festo","Port 1/8\", NC","3/2"],
-  ["2001280","cy","Silinder Ø50 × 100","SMC","Double acting, ISO 15552","50x100"],
-  ["2001281","cy","Silinder Ø32 × 50","Festo","Double acting, ISO 15552","32x50"],
-  ["2001300","pf","Fitting PC8-02","SMC","Selang 8 mm, ulir 1/4\"","PC8-02"],
-  ["2001301","pf","Fitting PC10-03","SMC","Selang 10 mm, ulir 3/8\"","PC10-03"],
-  ["2001320","px","Proximity M12 jarak 4 mm","Omron","PNP NO, kabel 2 m","M12"],
-  ["2001321","px","Proximity M18 jarak 8 mm","Omron","PNP NO, kabel 2 m","M18"],
-  ["2001340","mt","Motor 1,5 kW 4P","Siemens","380 V, flange B5","1.5KW"],
-  ["2001341","mt","Motor 0,75 kW 4P","Siemens","380 V, kaki B3","0.75KW"],
-  ["2001360","kt","Kontaktor 9 A 220 VAC","Schneider","LC1D09, 1NO+1NC","9A"],
-  ["2001361","kt","Kontaktor 25 A 220 VAC","Schneider","LC1D25, 1NO+1NC","25A"],
-  // dari list lapangan 29 Okt 2026 (foto sebagian sudah ada); 6205-ZZ sudah ada di atas (2001004)
-  ["2001014","bb","Bearing 6305-ZZ","–","25 × 62 × 17 mm, tutup besi 2 sisi (seri 63, lebih tebal dari 6205)","6305"],
-  ["2001015","bb","Bearing 61807-ZZ","–","35 × 47 × 7 mm, seri tipis (thin section), tutup besi 2 sisi","61807"],
-  ["2001380","hc","Hose clamp HLB 3\" SUS 304","HLB","Klem selang Ø3\" (±76 mm), bahan stainless SUS 304","3IN"],
-  ["2001400","sb","Sealing belt 140 × 1183","–","Lebar × panjang 140 × 1.183 mm (urutan ukuran perlu dicek), untuk mesin sealer","140x1183"],
-  ["2001420","cb","Conveyor belt 80W × 685L","–","Lebar 80 mm, panjang keliling 685 mm","80x685"],
-  ["2001123","tb","Timing belt 196-XL-039","–","Profil XL (pitch 5,08 mm), panjang pitch 19,6\" (497,8 mm, 98 gigi), lebar 0,39\" (9,5 mm)","196XL"],
-  ["2001302","pf","Push in fit 1/4 - 6","–","Lurus, ulir R1/4, untuk selang Ø6 mm","1/4-6"],
-  ["2001303","pf","Push in fit 1/4 - 8 elbow","–","Siku 90°, ulir R1/4, untuk selang Ø8 mm","1/4-8"],
-  ["2001440","sc","Socket cap screw STH M10 × 60 PRFL","–","Baut L kepala silinder (STH), M10 pitch 1,5, panjang 60 mm, ulir sebagian (PRFL); dibaca dari pola deskripsi BOM","M10x60"],
-  ["2001441","sc","Screw M10 × 20","–","Ulir M10, panjang 20 mm","M10x20"],
-  ["2001442","sc","Screw M6 × 35","–","Ulir M6, panjang 35 mm","M6x35"],
-  ["2001460","gr","Spur gear MC nylon M2,5 26W 30D","–","Bahan MC nylon, modul 2,5, lebar gigi 26 mm, 30D (jumlah gigi / diameter, perlu dicek)","M2.5"],
-  ["2001202","sk","Sprocket RS40 28T 1R B SS41","–","Rantai RS40 (pitch 1/2\" = 12,7 mm), 28 gigi, 1 baris, tipe B (hub satu sisi), baja SS41","RS40-28"],
-  ["2001480","dw","Drawing DWG 02.08 HL Gear Set","Workshop (drawing)","Gear set sesuai gambar DWG 02.08; dibuat atas request user","DWG0208"],
-  // contoh dari BOM Folding Facial 26 (export SAP 27 Okt 2026); no material fiktif, nama & spesifikasi mengikuti deskripsi BOM
-  ["2005001","pb","Bearing UK211","FYH","Insert bearing lubang tirus, dipasang dengan adapter H2311 (poros 50 mm)","UK211"],
-  ["2005002","kn","Cutter knife SKD11 2T 35W 2920L UP","–","Bahan SKD11, tebal 2 mm, lebar 35 mm, panjang 2.920 mm, posisi atas","2920UP"],
-  ["2005003","bb","Bearing 6006-2Z-C3","SKF","30 × 55 × 13 mm, tutup besi 2 sisi, clearance C3","6006"],
-  ["2005004","bb","Bearing 6004-2Z","SKF","20 × 42 × 12 mm, tutup besi 2 sisi","6004"],
-  ["2005005","kn","Cutter knife SKH9 6.5T 18.5W 1462L LOW L","–","Bahan SKH9, tebal 6,5 mm, lebar 18,5 mm, panjang 1.462 mm, bawah kiri","1462L"],
-  ["2005006","kn","Cutter knife SKH9 6.5T 18.5W 1462L LOW R","–","Bahan SKH9, tebal 6,5 mm, lebar 18,5 mm, panjang 1.462 mm, bawah kanan","1462R"],
-  ["2005007","gs","Grease Berulit WR 400","BECHEM","Grease bearing, satuan kg","WR400"],
-  ["2005008","dw","DWG.180801 Adjuster knife","Workshop (drawing)","Penyetel pisau sesuai gambar 180801","180801"],
-  ["2005009","dw","DWG.180802 Adjuster bolt","Workshop (drawing)","Baut penyetel sesuai gambar 180802","180802"],
-  ["2005010","ad","Bearing adapter H311","SKF","Adapter sleeve + lock nut untuk poros 50 mm","H311"],
-  ["2005011","bb","Bearing 6216-2Z","SKF","80 × 140 × 26 mm, tutup besi 2 sisi","6216"],
-  ["2005012","tb","Timing belt 3850-14M-55","–","Profil 14M, panjang 3.850 mm, lebar 55 mm, karet NBR","14M3850"],
-  ["2005013","vb","V-belt B146","–","Penampang B (17 mm), panjang dalam 146 inci","B146"],
-  ["2005014","kn","Slitter knife SKH9 1.5T 50ID 110OD","–","Bahan SKH9, tebal 1,5 mm, Ø dalam 50 mm, Ø luar 110 mm, tinggi 60","110OD"],
-  ["2005015","bb","Bearing 22216","FAG","Spherical roller 80 × 140 × 33 mm (di SAP diarahkan ke no material pengganti)","22216"],
-  ["2005016","pf","Push-in fit 6 mm 1/8\" lurus","–","Selang Ø6 mm, ulir luar 1/8\" BSPT, lurus","6-1/8"],
-  ["2005017","cy","Pneumatic cylinder MCMA-11-16-25-N","MINDMAN","Ø16 mm, stroke 25 mm","MCMA16"],
-  ["2005018","tu","Tube PU 4 ID × 6 OD","–","Selang polyurethane ID 4 / OD 6 mm, per meter","4x6"],
-  ["2005019","tu","Tube PU 5 ID × 8 OD","–","Selang polyurethane ID 5 / OD 8 mm, per meter","5x8"],
-  ["2005020","cb","Conveyor belt 40W 945L 4T","Habasit","Lebar 40 mm, panjang 945 mm, tebal 4 mm, endless, tipe SP330/40","40x945"],
-  ["2005021","pb","Bearing UCFC210","FYH","Unit flange bulat, poros 50 mm","UCFC210"],
-  ["2005022","sc","Hex bolt M10 × 50 + mur","–","M10 pitch 1,5, panjang 50 mm, S45C, ulir penuh, dengan mur","M10x50"],
-  ["2005023","vb","V-belt SPB3750","–","Penampang SPB, panjang 3.750 mm","SPB3750"],
-  ["2005024","or","O-ring 20 × 25 × 2,5","–","Karet, ID 20 mm, OD 25 mm, tebal 2,5 mm","20x25"],
-  ["2005025","sr","Snap ring H-type 30 mm","–","Internal (untuk lubang Ø30), baja","H30"],
-  ["2005026","sr","Snap ring S-type 30 mm","–","External (untuk poros Ø30), baja","S30"],
-  ["2005027","sc","Socket cap screw STH M8 × 30 FRFL","–","M8 pitch 1,5, panjang 30 mm, SS41, black oxide, ulir penuh","M8x30"],
-  ["2005028","re","Rod end PHS-16A","IKO","Rod end ulir dalam (female) M16, lubang 16 mm","PHS16"],
-  ["2005029","pb","Bearing SER207","ASAHI","Insert bearing dengan set screw, poros 35 mm","SER207"],
-  ["2005030","sc","Socket cap screw STH M10 × 80 PRFL","–","M10 pitch 1,5, panjang 80 mm, SS41, ulir sebagian","M10x80"],
-  ["2005031","bb","Bearing 6205-2Z-C3","SKF","25 × 52 × 15 mm, tutup besi 2 sisi, clearance C3","6205"],
-  ["2005032","dw","DWG.3320 V pulley B","Workshop (drawing)","Pulley V-belt penampang B, besi cor (FC)","3320"],
-  ["2005033","sv","Solenoid valve MVSC-260-4E1 AC220","MINDMAN","5/2, coil 220 VAC","MVSC260"],
-  ["2005034","tb","Timing belt 1184-8M-25","–","Profil 8M, panjang 1.184 mm, lebar 25 mm, karet NBR","8M1184"],
-  ["2005035","gb","Gearbox HMW-50-10 i=10","LIMING","Worm gearbox rasio 1:10","HMW50"],
-  ["2005036","dw","DWG.3921 Bushing folding","Workshop (drawing)","Bushing unit folding sesuai gambar 3921","3921"],
-  ["2005037","bb","Bearing 6006-ZZ-C3","TIMKEN","30 × 55 × 13 mm, tutup besi 2 sisi, clearance C3","6006"],
-  ["2005038","rg","Air regulator 1/4\" R07-200-RNKB","NORGREN","Regulator tekanan udara, port 1/4\"","R07"],
-  ["2005039","bb","Bearing 6201-ZZ","TIMKEN","12 × 32 × 10 mm, tutup besi 2 sisi","6201"],
-  ["2005040","bb","Bearing 6205-ZZ-C3","TIMKEN","25 × 52 × 15 mm, tutup besi 2 sisi, clearance C3","6205"],
-  ["2005041","pf","Push-in fit 10 mm 3/8\" elbow","–","Siku 90°, selang Ø10 mm, ulir 3/8\"","10-3/8"],
-  ["2005042","rg","Flow control LRLL-3/8-QS-10","FESTO","Port 3/8\", selang 10 mm","LRLL"],
-  ["2005043","bb","Bearing 6905-ZZ","NIS","25 × 42 × 9 mm, seri tipis, tutup besi 2 sisi","6905"],
-  ["2005044","cy","Pneumatic cylinder U-100-50-CA","DYNEX","Ø100 mm, stroke 50 mm","U100"],
-  ["2005045","dw","DWG.3024 Side embos 108D","Workshop (drawing)","Side emboss Ø108 sesuai gambar 3024","3024"],
-  ["2005046","kn","Cutter knife SKH9 6.5T 18W 2908L LOW","–","Bahan SKH9, tebal 6,5 mm, lebar 18 mm, panjang 2.908 mm, bawah","2908"],
-  ["2005047","dw","DWG.26B2 Finger folding","Workshop (drawing)","Jari folding sesuai gambar 26B2","26B2"],
-  ["2005048","pb","Bearing UC210","SKF","Insert bearing dengan set screw, poros 50 mm","UC210"],
-  ["2005049","cy","Pneumatic cylinder DSNU-16-25-P-A","FESTO","Ø16 mm, stroke 25 mm","DSNU16"],
-  // 6 no material auto wrap (data asli dari lapangan; lokasi gudang dari list user, stok contoh)
-  ["21065904","bb","Bearing 6004-ZZ","TIMKEN","20 × 42 × 12 mm, tutup besi 2 sisi","6004"],
-  ["20996873","rb","Root blower GHBH-002-34-1R5","GOORUI","Ring blower, tipe GHBH-002-34-1R5","GHBH"],
-  ["20002957","tu","Tube PU 8ID 12OD","–","Selang polyurethane, ID 8 mm, OD 12 mm, satuan meter","8ID12OD"],
-  ["21135587","tb","TM Belt 12-HTD5M-3440","–","Timing belt HTD 5M, lebar 12 mm, panjang 3440 mm, PU","3440"],
-  ["21102323","lb","Linear block MGW15C","HIWIN","Linear guide block MGW15C (blok kecil, tutup ujung hijau-merah)","MGW15C"],
-  ["21064548","lb","Linear block HSR25YR","THK","Linear guide block HSR25YR (blok besar, rangka hitam)","HSR25YR"]
-];
-var AW_NEW = { "21065904":{ bin:"D12", unit:"pcs", stok:10, st:"VM" }, "20996873":{ bin:"H22", unit:"pcs", stok:1, st:"VB" }, "20002957":{ bin:"F62", unit:"m", stok:30, st:"VM" }, "21135587":{ bin:"F42", unit:"pcs", stok:2, st:"VB" }, "21102323":{ bin:"B12", unit:"pcs", stok:3, st:"VB" }, "21064548":{ bin:"D23", unit:"pcs", stok:2, st:"VB" } };
-var UNIT26 = {"2005001": "pcs", "2005002": "pcs", "2005003": "pcs", "2005004": "pcs", "2005005": "pcs", "2005006": "pcs", "2005007": "kg", "2005008": "pcs", "2005009": "pcs", "2005010": "pcs", "2005011": "pcs", "2005012": "pcs", "2005013": "pcs", "2005014": "pcs", "2005015": "pcs", "2005016": "pcs", "2005017": "pcs", "2005018": "m", "2005019": "m", "2005020": "pcs", "2005021": "pcs", "2005022": "set", "2005023": "pcs", "2005024": "pcs", "2005025": "pcs", "2005026": "pcs", "2005027": "pcs", "2005028": "pcs", "2005029": "pcs", "2005030": "pcs", "2005031": "pcs", "2005032": "pcs", "2005033": "pcs", "2005034": "pcs", "2005035": "unit", "2005036": "pcs", "2005037": "pcs", "2005038": "pcs", "2005039": "pcs", "2005040": "pcs", "2005041": "pcs", "2005042": "pcs", "2005043": "pcs", "2005044": "pcs", "2005045": "pcs", "2005046": "pcs", "2005047": "pcs", "2005048": "pcs", "2005049": "pcs"};
+var ITEMS_SRC = [];
+var AW_NEW = {}, UNIT26 = {};
 var ITEMS = [], ITEM_BY = {};
 (function(){
   var seed = 7; function rnd(){ seed = (seed*1103515245+12345)%2147483648; return seed/2147483648; }
@@ -491,6 +249,13 @@ function applyCat(){
     if(!CAT_ADDED[mat]){ CAT_OVR[mat] = {}; ["fam","name","brand","spec","key","unit"].forEach(function(k){ CAT_OVR[mat][k] = it[k]; }); }
     ["fam","name","brand","spec","key","unit"].forEach(function(k){ if(r[k]!=null && r[k]!=="") it[k] = r[k]; });
   });
+  // no material di BOM yang datanya tidak ada (mis. bekas katalog contoh yang sudah dihapus): buat data sementara supaya aplikasi tidak error
+  SECTIONS.forEach(function(sc){ sc.bom.forEach(function(b){
+    if(ITEM_BY[b.mat]) return;
+    ensureFam("x-lain", "Lain-lain");
+    var it = { mat:b.mat, fam:"x-lain", name:"Material "+b.mat+" (data belum lengkap)", brand:"–", spec:"Nama dan jenis belum diisi. Lengkapi di Master data.", key:b.mat, status:"VM", bin:"–", stock0:0, unit:"pcs", imp:true };
+    ITEMS.push(it); ITEM_BY[b.mat] = it; CAT_ADDED[b.mat] = 1;
+  }); });
 }
 
 /* ---- edit dinamis dari Master data: mesin -> fun loc -> material ---- */
@@ -709,13 +474,21 @@ function importAll(o){
   CAT = { machines:{}, items:{} }; Object.keys(o.cat||{}).forEach(function(k){ try{ if(k==="__items") CAT.items = JSON.parse(o.cat[k]); else CAT.machines[k] = JSON.parse(o.cat[k]); }catch(e){} });
   EMBS = {}; Object.keys(o.emb||{}).forEach(function(k){ try{ EMBS[k] = JSON.parse(o.emb[k]); }catch(e){} });
   applyCat();
-  // data lama belum punya riwayat Facial 40 (mesin uji foto): tambahkan riwayat contohnya saja, data lain tidak diubah
-  if(!S.hist.some(function(h){ return h.m==="FCI40"; })) S.hist = S.hist.concat(seedHistory().filter(function(h){ return h.m==="FCI40"; }));
-  // data lama: tambah riwayat Facial 42 dan stok 6 no material auto wrap, data lain tidak diubah
-  if(!S.hist.some(function(h){ return h.m==="FCI42"; })) S.hist = S.hist.concat(seedHistory().filter(function(h){ return h.m==="FCI42"; }));
   ITEMS.forEach(function(it){ if(S.stock[it.mat]==null) S.stock[it.mat] = it.stock0; });
   ORDERS = Object.keys(o.orders||{}).map(function(k){ return JSON.parse(o.orders[k]); }).sort(function(a, b){ return a.ts-b.ts; });
   PHOTOS = {}; Object.keys(o.photos||{}).forEach(function(k){ PHOTOS[k] = JSON.parse(o.photos[k]); });
+  purgeUnknown();
+}
+// buang data contoh lama (pesanan, riwayat, event) yang merujuk mesin atau no material yang tidak ada lagi di katalog
+function purgeUnknown(){
+  var okM = function(id){ return !!machineById(id); }, okI = function(mat){ return !!ITEM_BY[mat]; };
+  S.hist = (S.hist||[]).filter(function(h){ return okM(h.m) && okI(h.mat); });
+  ORDERS = ORDERS.filter(function(x){ x.items = (x.items||[]).filter(function(i){ return okI(i.mat); }); return okM(x.machine) && x.items.length; });
+  if(S.maint){
+    S.maint.events = (S.maint.events||[]).filter(function(ev){ if(!okM(ev.machine)) return false; ev.lines = (ev.lines||[]).filter(function(l){ return okI(l.mat); }); return true; });
+    var ids = {}; S.maint.events.forEach(function(ev){ ids[ev.id] = 1; });
+    S.maint.reqs = (S.maint.reqs||[]).filter(function(r){ return ids[r.evId] && (!r.mat || okI(r.mat)); });
+  }
 }
 function lsGet(){ try{ var j = localStorage.getItem(LS_KEY); return j ? JSON.parse(j) : null; }catch(e){ return null; } }
 function lsSet(o){ try{ localStorage.setItem(LS_KEY, JSON.stringify(o)); }catch(e){} }
@@ -778,7 +551,7 @@ function fbRemote(){
   var o = { meta:raw.meta, orders:raw.orders, photos:raw.photos, cat:raw.cat, emb:raw.emb };
   var same = o.meta===STORE.synced.meta && JSON.stringify(o.orders)===JSON.stringify(STORE.synced.orders) && JSON.stringify(o.photos)===JSON.stringify(STORE.synced.photos) && JSON.stringify(o.cat)===JSON.stringify(STORE.synced.cat||{}) && JSON.stringify(o.emb)===JSON.stringify(STORE.synced.emb||{});
   STORE.booted = true;
-  if(!same){ try{ importAll(o); STORE.synced = { meta:o.meta, orders:Object.assign({}, o.orders), photos:Object.assign({}, o.photos), cat:Object.assign({}, o.cat), emb:Object.assign({}, o.emb) }; }catch(e){} if(STORE.onChange) STORE.onChange("remote"); }
+  if(!same){ try{ importAll(o); STORE.synced = { meta:o.meta, orders:Object.assign({}, o.orders), photos:Object.assign({}, o.photos), cat:Object.assign({}, o.cat), emb:Object.assign({}, o.emb) }; }catch(e){} try{ if(STORE.onChange) STORE.onChange("remote"); }catch(e){ console.error(e); } }
   if(STORE.state!=="on") setStoreState("on");
 }
 function initStore(onChange){
@@ -831,6 +604,7 @@ function b64f32(t){ var s = atob(t), u = new Uint8Array(s.length), i; for(i=0;i<
 // baca embeddings.json (bila ada) ke memori; hanya dipakai kalau modelnya sama dengan model yang dipakai pencarian
 function clipLoadCache(){
   if(CLIP.cacheP) return CLIP.cacheP;
+  if(!staticPhotos().length){ CLIP.cache = { none:true, skip:true }; CLIP.cacheP = Promise.resolve(CLIP.cache); return CLIP.cacheP; }
   CLIP.cacheP = fetch(EMB_FILE, { cache:"no-cache" }).then(function(r){ if(!r.ok) throw new Error("HTTP "+r.status); return r.json(); }).then(function(d){
     if(!d || !d.e || d.model!==CLIP_MODEL || d.dtype!==CLIP_DTYPE || (MODEL.kind==="dino" && (d.pool || "cls")!==MODEL.pool)){ CLIP.cache = { bad:true, model:d && d.model || "" }; return CLIP.cache; }
     var n = 0; Object.keys(d.e).forEach(function(k){ var v = b64f32(d.e[k]); if(d.dim && v.length!==d.dim) return; CLIP.imgEmb[k] = l2(v); n++; });
@@ -912,7 +686,7 @@ function clipRunJobs(jobs, hint){
 }
 // embedding semua foto katalog (foto asli + foto unggahan); disimpan di memori per sumber foto
 function clipIndexCatalog(){
-  var c = CLIP.cache, hint = c && c.bad ? "File embedding tidak cocok dengan model "+MODEL.name+" (isinya model "+(c.model||"lain")+"), jadi foto katalog dihitung ulang di perangkat ini. " : (c && c.none ? "File "+EMB_FILE.split("/").pop()+" tidak ditemukan, jadi foto katalog dihitung di perangkat ini. " : "");
+  var c = CLIP.cache, hint = c && c.bad ? "File embedding tidak cocok dengan model "+MODEL.name+" (isinya model "+(c.model||"lain")+"), jadi foto katalog dihitung ulang di perangkat ini. " : (c && c.none && !c.skip ? "File "+EMB_FILE.split("/").pop()+" tidak ditemukan, jadi foto katalog dihitung di perangkat ini. " : "");
   return clipRunJobs(clipJobs(), hint);
 }
 // foto yang baru diunggah: hitung embedding-nya sekarang dan simpan bersama fotonya (dipanggil dari halaman Master)
@@ -953,6 +727,117 @@ function shrinkImage(file, max, q){
     fr.onload = function(){ var img = new Image(); img.onload = function(){ var k = Math.min(1, (max||420)/Math.max(img.width, img.height)), c = document.createElement("canvas"); c.width = Math.round(img.width*k); c.height = Math.round(img.height*k); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); res(c.toDataURL("image/jpeg", q||0.78)); }; img.onerror = rej; img.src = fr.result; };
     fr.onerror = rej; fr.readAsDataURL(file);
   });
+}
+
+/* ================= kotak potong foto + panduan memotret =================
+   Alasan: pencarian foto membandingkan seluruh gambar, jadi lantai, tangan, dan plastik ikut dinilai.
+   Dengan memotong ke part saja (foto katalog dan foto pencarian), yang dibandingkan model hanya bentuk part. */
+var PHOTO_TIPS = [
+  "Taruh part di <b>kertas putih atau alas polos</b>, bukan di lantai bermotif.",
+  "Part mengisi <b>sekitar 70% bingkai</b>. Dekatkan kamera, lalu potong sisanya.",
+  "<b>Tanpa tangan, plastik, atau label</b> di dalam foto.",
+  "Foto dari atas, lurus, dengan cahaya merata dan tanpa bayangan keras.",
+  "Pakai cara yang sama untuk foto katalog dan foto pencarian. Foto katalog: 3 sudut (atas, samping, serong)."
+];
+function photoTipsHtml(){ return '<ul class="tips">'+PHOTO_TIPS.map(function(t){ return '<li>'+t+'</li>'; }).join("")+'</ul>'; }
+function loadPhotoFile(file){
+  return new Promise(function(res, rej){
+    var u = URL.createObjectURL(file), im = new Image();
+    im.onload = function(){ res({ im:im, url:u }); };
+    im.onerror = function(){ URL.revokeObjectURL(u); rej(new Error("Foto tidak bisa dibaca.")); };
+    im.src = u;
+  });
+}
+// gambar bagian foto asli (resolusi penuh) ke canvas, sisi terpanjang paling besar "max"
+function exportRegion(im, box, max, q){
+  var k = Math.min(1, (max||420)/Math.max(box.w, box.h)), c = document.createElement("canvas");
+  c.width = Math.max(1, Math.round(box.w*k)); c.height = Math.max(1, Math.round(box.h*k));
+  c.getContext("2d").drawImage(im, box.x, box.y, box.w, box.h, 0, 0, c.width, c.height);
+  return c.toDataURL("image/jpeg", q||0.78);
+}
+// Tampilkan kotak potong. Hasil: dataURL (dipotong atau seluruh foto), atau null kalau dibatalkan.
+// opt: { max, q, label (mis. "Foto 2 dari 5"), skipLabel }
+function cropPhoto(file, opt){
+  opt = opt || {};
+  return loadPhotoFile(file).then(function(L){
+    return new Promise(function(done){
+      var im = L.im, NW = im.naturalWidth, NH = im.naturalHeight;
+      var ov = document.createElement("div"); ov.className = "crop-ov"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-label", "Potong foto");
+      ov.innerHTML = '<div class="crop-card"><div class="crop-head"><b>Potong foto: lingkari part saja</b>'+(opt.label ? '<span class="note">'+esc(opt.label)+'</span>' : '')+'</div>'+
+        '<details class="crop-tips"><summary>Panduan memotret</summary>'+photoTipsHtml()+'</details>'+
+        '<div class="crop-stage"><img alt="Foto yang dipotong" draggable="false"><div class="crop-box"><i class="h tl"></i><i class="h tr"></i><i class="h bl"></i><i class="h br"></i></div></div>'+
+        '<p class="note crop-hint" id="crop-hint"></p>'+
+        '<div class="crop-act"><button type="button" class="primary" data-c="ok">Potong dan pakai</button><button type="button" data-c="all">Pakai seluruh foto</button><button type="button" class="ghost" data-c="no">'+(opt.skipLabel || "Batal")+'</button></div></div>';
+      var stage = ov.querySelector(".crop-stage"), img = ov.querySelector("img"), bx = ov.querySelector(".crop-box"), hint = ov.querySelector("#crop-hint");
+      img.src = L.url;
+      var B = { x:0, y:0, w:0, h:0 }, W = 0, H = 0, MIN = 28, drag = null;
+      function layout(){
+        W = img.clientWidth; H = img.clientHeight; if(!W || !H) return false;
+        if(!B.w){ B.w = Math.round(W*0.7); B.h = Math.round(H*0.7); B.x = Math.round((W-B.w)/2); B.y = Math.round((H-B.h)/2); }
+        draw(); return true;
+      }
+      function clamp(){ B.w = Math.max(MIN, Math.min(B.w, W)); B.h = Math.max(MIN, Math.min(B.h, H)); B.x = Math.max(0, Math.min(B.x, W-B.w)); B.y = Math.max(0, Math.min(B.y, H-B.h)); }
+      function draw(){
+        clamp(); bx.style.left = B.x+"px"; bx.style.top = B.y+"px"; bx.style.width = B.w+"px"; bx.style.height = B.h+"px";
+        var k = NW/W, nw = Math.round(B.w*k), nh = Math.round(B.h*k), frac = Math.round(100*B.w*B.h/(W*H));
+        hint.textContent = "Potongan "+nw+" × "+nh+" px ("+frac+"% dari foto). "+(nw<160 || nh<160 ? "Potongan kecil: detail part bisa buram, dekatkan kamera." : "Geser kotak, tarik sudutnya untuk mengubah ukuran, atau gambar kotak baru.");
+      }
+      function pt(e){ var r = stage.getBoundingClientRect(); return { x:e.clientX-r.left, y:e.clientY-r.top }; }
+      function hit(p){
+        var T = 26, cs = { tl:[B.x, B.y], tr:[B.x+B.w, B.y], bl:[B.x, B.y+B.h], br:[B.x+B.w, B.y+B.h] }, best = null, bd = T;
+        Object.keys(cs).forEach(function(k){ var d = Math.hypot(p.x-cs[k][0], p.y-cs[k][1]); if(d<bd){ bd = d; best = k; } });
+        if(best) return best;
+        return (p.x>=B.x && p.x<=B.x+B.w && p.y>=B.y && p.y<=B.y+B.h) ? "move" : "new";
+      }
+      stage.addEventListener("pointerdown", function(e){
+        var p = pt(e), m = hit(p); if(!W) return;
+        drag = { m:m, p:p, B:{ x:B.x, y:B.y, w:B.w, h:B.h } };
+        if(m==="new"){ drag.o = { x:Math.max(0, Math.min(p.x, W)), y:Math.max(0, Math.min(p.y, H)) }; B.x = drag.o.x; B.y = drag.o.y; B.w = MIN; B.h = MIN; }
+        try{ stage.setPointerCapture(e.pointerId); }catch(x){}
+        e.preventDefault();
+      });
+      stage.addEventListener("pointermove", function(e){
+        if(!drag) return; var p = pt(e), dx = p.x-drag.p.x, dy = p.y-drag.p.y, o = drag.B, m = drag.m;
+        if(m==="move"){ B.x = o.x+dx; B.y = o.y+dy; }
+        else if(m==="new"){ var x = Math.max(0, Math.min(p.x, W)), y = Math.max(0, Math.min(p.y, H)); B.x = Math.min(drag.o.x, x); B.y = Math.min(drag.o.y, y); B.w = Math.abs(x-drag.o.x); B.h = Math.abs(y-drag.o.y); }
+        else {
+          var l = o.x, t = o.y, r = o.x+o.w, b = o.y+o.h;
+          if(m.indexOf("l")>=0) l = Math.min(o.x+dx, r-MIN); else r = Math.max(o.x+o.w+dx, l+MIN);
+          if(m.indexOf("t")>=0) t = Math.min(o.y+dy, b-MIN); else b = Math.max(o.y+o.h+dy, t+MIN);
+          l = Math.max(0, l); t = Math.max(0, t); r = Math.min(W, r); b = Math.min(H, b);
+          B.x = l; B.y = t; B.w = r-l; B.h = b-t;
+        }
+        draw();
+      });
+      function up(){ drag = null; if(B.w<MIN || B.h<MIN){ B.w = Math.max(B.w, MIN); B.h = Math.max(B.h, MIN); draw(); } }
+      stage.addEventListener("pointerup", up); stage.addEventListener("pointercancel", up);
+      function close(v){ document.removeEventListener("keydown", onKey); window.removeEventListener("resize", onResize); URL.revokeObjectURL(L.url); ov.remove(); done(v); }
+      function onKey(e){ if(e.key==="Escape") close(null); }
+      function onResize(){ var oW = W, oH = H; if(!img.clientWidth) return; var kx = img.clientWidth/oW, ky = img.clientHeight/oH; B.x *= kx; B.w *= kx; B.y *= ky; B.h *= ky; W = img.clientWidth; H = img.clientHeight; draw(); }
+      ov.addEventListener("click", function(e){
+        var b = e.target.closest ? e.target.closest("button[data-c]") : null; if(!b) return; var c = b.getAttribute("data-c");
+        if(c==="no") return close(null);
+        if(c==="all") return close(exportRegion(im, { x:0, y:0, w:NW, h:NH }, opt.max, opt.q));
+        var k = NW/W; close(exportRegion(im, { x:Math.round(B.x*k), y:Math.round(B.y*k), w:Math.max(1, Math.round(B.w*k)), h:Math.max(1, Math.round(B.h*k)) }, opt.max, opt.q));
+      });
+      document.addEventListener("keydown", onKey); window.addEventListener("resize", onResize);
+      document.body.appendChild(ov);
+      if(img.complete){ layout(); } else img.onload = layout;
+      setTimeout(function(){ if(!W) layout(); }, 60);
+    });
+  });
+}
+// beberapa foto berurutan (foto katalog). Berhenti kalau dibatalkan; foto yang sudah dipotong tetap dipakai.
+function cropPhotos(files, opt){
+  var out = [], p = Promise.resolve(true);
+  files.forEach(function(f, i){
+    p = p.then(function(go){
+      if(!go) return false;
+      var o = Object.assign({}, opt, { label:"Foto "+(i+1)+" dari "+files.length, skipLabel:(files.length>1 ? "Berhenti" : "Batal") });
+      return cropPhoto(f, o).then(function(u){ if(u){ out.push(u); return true; } return false; });
+    });
+  });
+  return p.then(function(){ return out; });
 }
 
 /* ================= reservasi maintenance (modul terpisah dari order unplan; data di S.maint, tahanan hanya di aplikasi) ================= */
