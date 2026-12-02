@@ -21,7 +21,7 @@
 
   <div class="panel pick">
     <div class="f"><span class="stepn">1</span> Mesin
-      <div class="cb" id="mc-cb"><input id="mc" role="combobox" aria-expanded="false" aria-controls="mc-list" autocomplete="off" placeholder="Ketik atau pilih mesin, mis. Facial 26"><button type="button" class="cb-btn" id="mc-btn" aria-label="Tampilkan daftar mesin" tabindex="-1"></button><ul class="cb-list" id="mc-list" role="listbox" hidden></ul></div>
+      <div class="cb" id="mc-cb"><input id="mc" role="combobox" aria-expanded="false" aria-controls="mc-list" autocomplete="off" placeholder="Ketik atau pilih mesin, mis. Facial 43"><button type="button" class="cb-btn" id="mc-btn" aria-label="Tampilkan daftar mesin" tabindex="-1"></button><ul class="cb-list" id="mc-list" role="listbox" hidden></ul></div>
     </div>
     <div class="f"><span class="stepn">2</span> Bagian (fun loc) yang rusak
       <div class="cb" id="fl-cb"><input id="fl" role="combobox" aria-expanded="false" aria-controls="fl-list" autocomplete="off" placeholder="Pilih mesin dulu" disabled><button type="button" class="cb-btn" id="fl-btn" aria-label="Tampilkan daftar bagian" tabindex="-1"></button><ul class="cb-list" id="fl-list" role="listbox" hidden></ul></div>
@@ -38,6 +38,7 @@
       <button type="button" class="cam" id="ph-btn" aria-label="Cari dengan foto" title="Cari dengan foto">&#128247;</button>
       <input type="file" id="ph-file" accept="image/*" capture="environment" hidden>
     </div>
+    <details class="photo-guide"><summary>Cara memotret supaya hasilnya tepat</summary><div id="tips"></div></details>
     <div class="clipst" id="clip-st"></div>
     <div class="bar" id="clip-bar" hidden><i style="width:0%"></i></div>
     <div id="photo-box"></div>
@@ -124,7 +125,7 @@
       '<div class="sp"><span class="mono">'+it.mat+'</span> &middot; '+esc(it.brand)+' &middot; '+esc(f.name)+'</div>'+
       '<div class="sp">'+esc(it.spec)+'</div>'+
       (lu ? '<div class="lastuse">&#9679; Terakhir dipakai '+esc(machineById(m).name)+(lu.s ? ' &rsaquo; '+esc(secName(m, lu.s)) : '')+': '+tgFull(lu.d)+' ('+ago(lu.d)+')</div>' : '')+(opt.otherUse ? '<div class="sp">'+opt.otherUse+'</div>' : '')+
-      '<div class="meta">'+stock+heldTag(it.mat)+'<span class="tag">'+it.status+'</span>'+(opt.sim!=null ? (function(){ var lv = simLevel(opt.sim); return '<span class="tag '+lv.c+'" title="Kemiripan foto ke foto katalog">mirip foto '+Math.round(opt.sim*100)+'% · '+lv.k+'</span>'; })() : '')+'</div>'+
+      '<div class="meta">'+stock+heldTag(it.mat)+'<span class="tag">'+it.status+'</span>'+''+'</div>'+
       '<div class="act">'+btn+'</div></div></div>';
   }
   function cards(list, opt){ return list.length ? '<div class="cards">'+list.map(function(it){ return card(it, opt && opt(it)); }).join("")+'</div>' : '<p class="note">Tidak ada barang yang cocok.</p>'; }
@@ -235,10 +236,10 @@
         var sc = photoScorer(r), top = photoTop(r);
         var L = bom.map(function(b){ return item(b.mat); }).filter(function(it){ return sc(it) >= PH_MIN; }).sort(function(a, b){ return sc(b)-sc(a); });
         found = L.length;
-        if(top && top.v < MODEL.mid) h += '<div class="msg show warn" style="margin-bottom:10px"><b>Belum yakin.</b> Tidak ada foto katalog yang benar-benar mirip (paling mirip hanya '+Math.round(top.v*100)+'%). Barangnya mungkin belum ada fotonya di katalog. Coba foto ulang lebih dekat, atau cari dengan nama / kode / ukuran.</div>';
+        if(top && top.v < MODEL.mid) h += '<div class="msg show warn" style="margin-bottom:10px"><b>Belum yakin.</b> Tidak ada foto katalog yang benar-benar mirip (tidak ada yang menonjol). Barangnya mungkin belum ada fotonya di katalog. Coba foto ulang lebih dekat, atau cari dengan nama / kode / ukuran.</div>';
         else if(top && !inScope[top.mat]) h += '<div class="msg show warn" style="margin-bottom:10px">Foto ini paling mirip dengan <b>'+esc(item(top.mat).name)+'</b>, yang <b>tidak ada di BOM '+where+'</b>. Mungkin fun loc-nya kurang tepat atau BOM belum lengkap. Lihat bagian "Ditemukan di luar" di bawah.</div>';
         h += head(L.length+' komponen di '+where+(top && top.v < MODEL.mid ? ' (kemungkinan, kemiripan rendah)' : ' yang mirip foto'), 'dari '+bom.length+' komponen BOM, paling mirip di atas');
-        h += L.length ? cards(L, function(it){ var o = useNote(inScope[it.mat], sec); o.sim = r.photo && r.photo[it.mat] ? r.photo[it.mat] : null; return o; }) : '<p class="note">Tidak ada komponen di '+where+' yang mirip foto ini.</p>';
+        h += L.length ? cards(L, function(it){ var o = useNote(inScope[it.mat], sec); o.sim = r.photo && r.photo[it.mat] ? r.photo[it.mat] : null; o.best = !!(top && it.mat===top.mat && top.v >= MODEL.mid); return o; }) : '<p class="note">Tidak ada komponen di '+where+' yang mirip foto ini.</p>';
         outside = ITEMS.filter(function(it){ return !inScope[it.mat] && sc(it) >= PH_MIN; }).sort(function(a, b){ return sc(b)-sc(a); }).slice(0, 8);
         if(top && !inScope[top.mat]) found = 0;
       } else if(UI.famSel && UI.famSel.length){
@@ -288,17 +289,18 @@
     else if(!r || r.err) h += '<p>Foto belum bisa dianalisis di sini (pencarian foto hanya jalan di link Netlify). Pilih keluarga barangnya:</p><div class="chips">'+FAMS.map(function(f){ return '<button type="button" class="chip'+(UI.famSel && UI.famSel.indexOf(f.id)>=0 ? ' on' : '')+'" data-pfam="'+f.id+'">'+esc(f.name)+'</button>'; }).join("")+'</div>';
     else { var tp = photoTop(r), lv = tp ? simLevel(tp.v) : null, fs = r.famSim || null;
       h += '<p><b>Hasil foto</b> <span class="note">'+(r.real ? '(foto ke foto, '+(r.ms/1000).toFixed(1).replace(".",",")+' detik)' : '(simulasi)')+'</span></p>'+
-        (tp ? '<p class="note">Paling mirip di seluruh katalog: <b>'+esc(item(tp.mat).name)+'</b> <span class="tag '+lv.c+'">'+Math.round(tp.v*100)+'% · '+lv.k+'</span></p>' : '')+
-        (tp && tp.v < MODEL.mid ? '<p class="note" style="color:var(--crit)">Kemiripan rendah: kemungkinan barang ini belum ada di katalog foto.</p>' : '')+
-        '<p class="note">Keluarga terdekat: '+r.fams.slice(0,3).map(function(f){ return esc(famById(f.id).name)+(fs && fs[f.id]!=null ? ' '+Math.round(fs[f.id]*100)+'%' : ''); }).join(" &middot; ")+'</p>'; }
+        (tp ? '<p class="note">Urutan di bawah dari yang paling mirip dengan fotomu. Ini saran, bukan kepastian: cek nomor material sebelum memesan. Kalau barangnya tidak ada di daftar, cari dengan nama atau kode.</p>' : '')+
+        (tp && tp.v < MODEL.mid ? '<p class="note" style="color:var(--crit)">Tidak ada yang menonjol mirip: kemungkinan barang ini belum ada di katalog foto.</p>' : '')+
+        '<p class="note">Keluarga terdekat: '+r.fams.slice(0,3).map(function(f){ return esc(famById(f.id).name); }).join(" &middot; ")+'</p>'; }
     h += '<div><button type="button" class="ghost" data-clearphoto="1">Hapus foto</button></div></div></div></div>';
     el.innerHTML = h;
   }
+  $("#tips").innerHTML = photoTipsHtml();
   $("#ph-btn").addEventListener("click", function(){ $("#ph-file").click(); });
   $("#ph-file").addEventListener("change", function(){
     var f = this.files && this.files[0]; if(!f) return;
-    shrinkImage(f, 480, 0.82).then(function(url){ runPhoto(url, null); });
     this.value = "";
+    cropPhoto(f, { max:480, q:0.82 }).then(function(url){ if(url) runPhoto(url, null); }).catch(function(){ alert("Foto tidak bisa dibaca. Coba foto lain."); });
   });
   /* ---------- pesanan saya ---------- */
   var STEPS = ["baru","siapkan","siap","selesai"];

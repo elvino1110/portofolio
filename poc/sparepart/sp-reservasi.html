@@ -168,7 +168,7 @@ details summary{cursor:pointer}
     var up = S.maint.events.filter(evActive).sort(function(a, b){ return a.tgl<b.tgl ? -1 : 1; }), dn = S.maint.events.filter(function(e){ return !evActive(e); }).sort(function(a, b){ return a.tgl>b.tgl ? -1 : 1; });
     var L = LIST==="selesai" ? dn : up;
     $("#evtabs").innerHTML = '<button type="button" data-list="akan" class="'+(LIST==="akan" ? "on" : "")+'">Akan datang ('+up.length+')</button><button type="button" data-list="selesai" class="'+(LIST==="selesai" ? "on" : "")+'">Sudah selesai ('+dn.length+')</button>';
-    $("#evlist").innerHTML = L.length ? L.map(evCard).join("") : '<p class="note">'+(LIST==="selesai" ? 'Belum ada maintenance yang selesai.' : 'Belum ada maintenance terjadwal. Klik + Event baru.')+'</p>'+(LIST!=="selesai" && !S.maint.events.length ? '<p><button type="button" id="mk-sample">Buat event contoh (untuk mencoba)</button></p>' : '');
+    $("#evlist").innerHTML = L.length ? L.map(evCard).join("") : '<p class="note">'+(LIST==="selesai" ? 'Belum ada maintenance yang selesai.' : 'Belum ada maintenance terjadwal. Klik + Event baru.')+'</p>';
     if(CUR && !L.some(function(e){ return e.id===CUR; })) CUR = null;
     detail(); navBadge();
   }

@@ -99,6 +99,11 @@
       <div class="note" id="am-hint" style="margin-top:6px"></div>
     </div>
   </section>
+  <details class="box photo-guide" open>
+    <summary>Panduan foto katalog (baca sebelum mengunggah)</summary>
+    <div id="tips"></div>
+    <p class="note" style="margin:6px 0 0">Setiap foto yang diunggah ditampilkan dulu dengan kotak potong. Lingkari part saja.</p>
+  </details>
   <details class="box" style="margin-block:12px">
     <summary>Keluarga barang &amp; foto</summary>
     <p class="note" style="margin:8px 0">Pencarian foto membandingkan foto mekanik dengan foto katalog. Keluarga yang fotonya paling mirip jadi tebakan pertama, jadi keluarga yang belum punya foto belum bisa ditebak.</p>
@@ -211,6 +216,11 @@
     }).join("");
   }
   function renderEmb(){
+    $("#tips").innerHTML = photoTipsHtml();
+    if(!staticPhotos().length){
+      var st0 = $("#emb-st"); st0.className = "msg show"; st0.textContent = "Tidak ada foto bawaan. Semua foto katalog berasal dari unggahan, dan embedding-nya dihitung otomatis saat foto diunggah.";
+      $("#emb-n").textContent = "0 foto bawaan"; $("#emb-go").closest(".row").hidden = true; var nx = $("#emb-msg").nextElementSibling; if(nx) nx.hidden = true; return;
+    }
     var c = CLIP.cache, all = staticPhotos(), have = c && c.n ? all.filter(function(x){ return CLIP.imgEmb[x]; }).length : 0, miss = all.length-have, st = $("#emb-st"), t;
     if(!c){ t = "Memeriksa file "+EMB_FILE.split("/").pop()+"…"; st.className = "msg show"; }
     else if(c.n){ t = "File "+EMB_FILE.split("/").pop()+" terbaca: "+c.n+" foto, model "+c.model+(c.made ? ", dibuat "+c.made : "")+". "+(miss ? miss+" foto bawaan belum punya embedding (akan dihitung di perangkat saat dipakai)." : "Semua "+all.length+" foto bawaan sudah punya embedding."); st.className = "msg show "+(miss ? "" : "ok"); }
@@ -319,7 +329,9 @@
     var mat = g("data-up");
     if(mat){
       var files = Array.prototype.slice.call(t.files||[]); if(!files.length) return;
-      Promise.all(files.map(function(f){ return shrinkImage(f, 420, 0.78); })).then(function(urls){
+      t.value = "";
+      cropPhotos(files, { max:420, q:0.78 }).then(function(urls){
+        if(!urls.length) return;
         PHOTOS[mat] = (PHOTOS[mat]||[]).concat(urls).slice(-10); saveState(); render();
         var m = $("#cat-msg"); m.className = "msg show ok"; m.textContent = urls.length+" foto ditambahkan ke "+mat+" dan tersimpan. "+(IN_FRAME ? "" : "Menghitung embedding…");
         clipEmbedMats([mat]).then(function(n){ if(!IN_FRAME){ m.className = "msg show ok"; m.textContent = urls.length+" foto ditambahkan ke "+mat+", embedding "+(n ? "dihitung dan " : "")+"tersimpan. Semua perangkat langsung bisa mencarinya."; } render(); })
