@@ -1,0 +1,1567 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KPI Gateway</title>
+<script>try{var th=localStorage.getItem('kpi-theme');if(th==='dark'||th==='light')document.documentElement.setAttribute('data-theme',th)}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f6f3;--panel:#fff;--ink:#1d1d1b;--ink2:#46463f;--muted:#7a7a72;--line:#e7e7e1;--line2:#d4d4cc;--soft:#f0f0eb;--primary:#1d1d1b;--primary-ink:#fff;--ok:#2b7a49;--okbg:#e6f3ea;--warn:#8a5d00;--warnbg:#fbf0d4;--err:#b0261d;--errbg:#fbe7e4;--shadow:0 1px 2px rgba(0,0,0,.05),0 12px 32px rgba(0,0,0,.10);--font:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace}
+@media (prefers-color-scheme:dark){html:not([data-theme=light]){--bg:#141413;--panel:#1c1c1a;--ink:#ecece6;--ink2:#c9c9c0;--muted:#8f8f86;--line:#2c2c29;--line2:#3a3a36;--soft:#252523;--primary:#ecece6;--primary-ink:#141413;--ok:#6fcf93;--okbg:#17301f;--warn:#e8b64c;--warnbg:#33290f;--err:#ff8f86;--errbg:#3b1d1a;--shadow:0 1px 2px rgba(0,0,0,.4),0 12px 32px rgba(0,0,0,.5)}}
+html[data-theme=dark]{--bg:#141413;--panel:#1c1c1a;--ink:#ecece6;--ink2:#c9c9c0;--muted:#8f8f86;--line:#2c2c29;--line2:#3a3a36;--soft:#252523;--primary:#ecece6;--primary-ink:#141413;--ok:#6fcf93;--okbg:#17301f;--warn:#e8b64c;--warnbg:#33290f;--err:#ff8f86;--errbg:#3b1d1a;--shadow:0 1px 2px rgba(0,0,0,.4),0 12px 32px rgba(0,0,0,.5)}
+html[data-theme=dark]{color-scheme:dark}html[data-theme=light]{color-scheme:light}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 var(--font);-webkit-font-smoothing:antialiased}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.mono{font-family:var(--mono)}
+:root{accent-color:var(--ink)}
+::selection{background:color-mix(in srgb,var(--ink) 16%,transparent)}
+</style>
+</head>
+<body>
+<style>
+#app{display:grid;grid-template-columns:236px minmax(0,1fr);min-height:100vh}
+#nav{background:var(--panel);border-right:1px solid var(--line);padding:18px 12px;position:sticky;top:0;height:100vh;overflow:auto;display:flex;flex-direction:column}
+.brand{display:flex;align-items:center;gap:10px;padding:2px 10px 18px;font-weight:600;font-size:15px;letter-spacing:-.01em}
+.brand i{width:26px;height:26px;border-radius:7px;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-style:normal;font-size:13px;font-weight:600}
+.ngroup{font-size:11px;color:var(--muted);padding:14px 10px 5px;letter-spacing:.04em;text-transform:uppercase}
+#nav a{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;color:var(--ink2);text-decoration:none;cursor:pointer;font-size:14px;user-select:none}
+#nav a svg{width:17px;height:17px;flex:none;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;opacity:.8}
+#nav a:hover{background:var(--soft)}
+#nav a.on{background:var(--soft);color:var(--ink);font-weight:600}
+#nav a .cnt{margin-left:auto;font-size:11px;background:var(--warnbg);color:var(--warn);padding:0 7px;border-radius:99px;font-weight:600}
+#nav .foot{margin-top:auto;padding:14px 10px 0;font-size:12px;color:var(--muted)}
+#col{min-width:0}
+#bar{display:flex;align-items:center;gap:14px;padding:10px 28px;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);position:sticky;top:0;z-index:20;border-bottom:1px solid var(--line);flex-wrap:wrap}
+#bar .sp{flex:1}
+#bar label{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+#bar select{padding:5px 8px;border:1px solid var(--line2);border-radius:8px;background:var(--panel);font-size:13px}
+.sync{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--muted);padding:5px 10px;border:1px solid var(--line);border-radius:99px;background:var(--panel)}
+.sync i{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.sync.on i{background:var(--ok)}.sync.wait i{background:var(--warn)}.sync.err i{background:var(--err)}
+#main{padding:26px 28px 90px;max-width:1240px}
+.pagehead{display:flex;align-items:flex-end;gap:16px;margin-bottom:20px;flex-wrap:wrap}
+.pagehead h1{margin:0;font-size:24px;letter-spacing:-.02em;font-weight:600}
+.pagehead .sub{color:var(--muted);margin:3px 0 0;font-size:13.5px;max-width:64ch}
+.pagehead .acts{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+h2{font-size:15px;margin:0;font-weight:600;letter-spacing:-.005em}
+h3{font-size:13px;margin:0;font-weight:600}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin-bottom:16px}
+.card>h2+.hint{margin-top:2px}
+.card .chead{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.card .chead .acts{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.hint{color:var(--muted);font-size:12.5px}
+.muted{color:var(--muted)}.sm{font-size:12.5px}.r{text-align:right}.c{text-align:center}.nw{white-space:nowrap}
+.row{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap}
+.grid{display:grid;gap:14px}.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}
+.btn{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line2);background:var(--panel);border-radius:8px;padding:7px 13px;cursor:pointer;font-weight:500;font-size:13.5px;line-height:1.3;white-space:nowrap}
+.btn:hover:not(:disabled){background:var(--soft)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.primary{background:var(--primary);color:var(--primary-ink);border-color:var(--primary)}
+.btn.primary:hover:not(:disabled){opacity:.88;background:var(--primary)}
+.btn.quiet{border-color:transparent;background:transparent;color:var(--ink2)}
+.btn.quiet:hover:not(:disabled){background:var(--soft)}
+.btn.danger{color:var(--err)}
+.btn.sm{padding:4px 9px;font-size:12.5px}
+.btn svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.field{display:flex;flex-direction:column;gap:5px;min-width:0}
+.field>label,.lbl{font-size:12.5px;font-weight:500;color:var(--ink2)}
+.input,.select,.textarea{width:100%;border:1px solid var(--line2);border-radius:8px;padding:8px 10px;background:var(--panel);font-size:14px}
+.input:focus,.select:focus,.textarea:focus{outline:none;border-color:var(--ink);box-shadow:0 0 0 3px color-mix(in srgb,var(--ink) 10%,transparent)}
+.textarea{resize:vertical;min-height:70px}
+.input.num,.cellin{font-family:var(--mono);font-size:13px;text-align:right}
+.cellin{width:100%;min-width:84px;padding:5px 8px;border:1px solid var(--line2);border-radius:6px;background:var(--panel)}
+.field .err{color:var(--err);font-size:12px}
+.search{position:relative;min-width:220px}
+.search input{padding-left:32px}
+.search svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);width:15px;height:15px;stroke:var(--muted);fill:none;stroke-width:1.8}
+.tbl{width:100%;border-collapse:collapse}
+.tbl th{font-size:12px;font-weight:500;color:var(--muted);text-align:left;padding:8px 12px;border-bottom:1px solid var(--line);white-space:nowrap;background:var(--panel)}
+.tbl th.r{text-align:right}
+.tbl td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
+.tbl tbody tr:last-child td{border-bottom:0}
+.tbl.hov tbody tr{cursor:pointer}.tbl.hov tbody tr:hover td{background:var(--soft)}
+.tbl td.num{text-align:right;font-family:var(--mono);font-size:13px}
+.tbl tfoot td{border-top:1px solid var(--line2);border-bottom:0;font-weight:600}
+.tbl tr.warnrow td{background:var(--warnbg)}.tbl tr.errrow td{background:var(--errbg)}
+.scroll{overflow-x:auto}
+.badge{display:inline-flex;align-items:center;gap:5px;padding:1px 9px;border-radius:99px;font-size:12px;background:var(--soft);color:var(--ink2);white-space:nowrap;font-weight:500}
+.badge.ok{background:var(--okbg);color:var(--ok)}.badge.warn{background:var(--warnbg);color:var(--warn)}.badge.err{background:var(--errbg);color:var(--err)}
+.badge.dot::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.pill{display:inline-block;padding:1px 8px;border-radius:6px;background:var(--soft);font-size:12px;margin:1px 3px 1px 0;color:var(--ink2)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:16px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.stat b{display:block;font-size:28px;letter-spacing:-.02em;font-weight:600;line-height:1.15}
+.stat span{color:var(--muted);font-size:13px}
+.bar{height:6px;border-radius:99px;background:var(--soft);overflow:hidden;margin-top:10px}.bar i{display:block;height:100%;background:var(--ink);border-radius:99px}
+.todo{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}.todo:last-child{border-bottom:0}.todo .t{flex:1;min-width:0}.todo .t b{font-weight:500}
+.empty{text-align:center;padding:44px 20px;color:var(--muted)}.empty h2{color:var(--ink);margin-bottom:6px}
+.onb{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.onb .opt{border:1px solid var(--line);border-radius:12px;padding:18px;background:var(--panel);display:flex;flex-direction:column;gap:8px}
+.onb .opt p{margin:0;color:var(--muted);font-size:13px;flex:1}
+.split{display:grid;grid-template-columns:290px minmax(0,1fr);gap:16px;align-items:start}
+.list{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.list .li{display:flex;align-items:center;gap:10px;padding:11px 14px;border-bottom:1px solid var(--line);cursor:pointer}
+.list .li:last-child{border-bottom:0}.list .li:hover{background:var(--soft)}.list .li.on{background:var(--soft);box-shadow:inset 3px 0 0 var(--ink)}
+.list .li .n{flex:1;min-width:0}.list .li .n b{display:block;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.list .lhead{padding:10px 12px;border-bottom:1px solid var(--line);display:flex;gap:8px}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin-bottom:16px;overflow-x:auto}
+.tab{background:none;border:0;padding:9px 14px;cursor:pointer;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px;font-weight:500;white-space:nowrap}
+.tab.on{color:var(--ink);border-bottom-color:var(--ink)}
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:var(--panel);padding:6px 12px;cursor:pointer;border-right:1px solid var(--line2)}
+.seg button:last-child{border-right:0}.seg button.on{background:var(--ink);color:var(--primary-ink)}
+.steps{display:flex;gap:6px;list-style:none;padding:0;margin:0 0 14px;flex-wrap:wrap}
+.steps li{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--muted)}
+.steps li b{width:22px;height:22px;border-radius:50%;border:1px solid var(--line2);display:grid;place-items:center;font-size:12px;font-weight:500}
+.steps li.done{color:var(--ok)}.steps li.done b{background:var(--ok);border-color:var(--ok);color:var(--panel)}
+.steps li.now{color:var(--ink);font-weight:600}.steps li.now b{background:var(--ink);border-color:var(--ink);color:var(--primary-ink)}
+.steps li+li::before{content:"";width:22px;height:1px;background:var(--line2);margin-right:4px}
+.matrix{border-collapse:separate;border-spacing:3px;width:100%}
+.matrix th{font-size:11.5px;color:var(--muted);font-weight:500;padding:2px 0}
+.matrix td.s{text-align:left;padding-right:12px;white-space:nowrap;font-size:13px}
+.matrix .m{display:block;height:26px;border-radius:6px;border:0;cursor:pointer;font-size:11px;background:var(--soft);color:var(--muted);width:100%}
+.matrix .m.locked{background:var(--okbg);color:var(--ok)}.matrix .m.submitted{background:var(--warnbg);color:var(--warn)}.matrix .m.draft{background:transparent;border:1px dashed var(--line2);color:var(--ink2)}
+.matrix th.cur{color:var(--ink);font-weight:600}
+.score{font-size:34px;font-weight:600;letter-spacing:-.03em;line-height:1}
+.good{color:var(--ok)}.mid{color:var(--warn)}.bad{color:var(--err)}
+.spark{width:84px;height:22px}.spark .l{fill:none;stroke:var(--ink2);stroke-width:1.5}.spark .g{stroke:var(--line2);stroke-dasharray:3 3}
+.pre{background:var(--soft);border-radius:8px;padding:14px;font:12.5px/1.6 var(--mono);white-space:pre-wrap;overflow:auto}
+.opts{display:grid;gap:10px}
+.opt-card{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line2);border-radius:10px;padding:11px 13px;cursor:pointer;background:var(--panel)}
+.opt-card:hover{background:var(--soft)}.opt-card.on{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+.opt-card input{margin-top:3px;accent-color:var(--ink)}.opt-card b{display:block;font-weight:600}.opt-card span{color:var(--muted);font-size:12.5px}
+.preview{border:1px dashed var(--line2);border-radius:10px;padding:12px 14px;background:var(--bg)}
+.ptable{width:100%;border-collapse:collapse;margin-top:8px;font-size:13px}.ptable td,.ptable th{padding:4px 8px;text-align:right;border-bottom:1px solid var(--line);font-family:var(--mono);font-size:12.5px}.ptable th{font-weight:500;color:var(--muted);font-family:var(--font)}.ptable td:first-child,.ptable th:first-child{text-align:left}
+.mgrid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}.mgrid label{font-size:11.5px;color:var(--muted);display:flex;flex-direction:column;gap:3px}
+.scrim{position:fixed;inset:0;background:rgba(15,15,14,.42);z-index:50;animation:fade .15s}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(640px,100vw);background:var(--bg);z-index:51;display:flex;flex-direction:column;box-shadow:var(--shadow);animation:slide .18s ease-out}
+.drawer.wide{width:min(860px,100vw)}
+.drawer .dh{padding:16px 22px;border-bottom:1px solid var(--line);background:var(--panel);display:flex;align-items:flex-start;gap:12px}
+.drawer .dh h2{font-size:17px}.drawer .dh .sub{color:var(--muted);font-size:13px;margin-top:2px}.drawer .dh .x{margin-left:auto}
+.drawer .db{flex:1;overflow:auto;padding:18px 22px}
+.drawer .df{padding:13px 22px;border-top:1px solid var(--line);background:var(--panel);display:flex;gap:8px;align-items:center}
+.drawer .df .sp{flex:1}
+.modal{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(520px,calc(100vw - 32px));max-height:86vh;display:flex;flex-direction:column;background:var(--panel);border-radius:14px;box-shadow:var(--shadow);z-index:61;animation:pop .15s}
+.modal.big{width:min(720px,calc(100vw - 32px))}
+.modal .mh{padding:16px 20px 6px}.modal .mb{padding:6px 20px 14px;overflow:auto}.modal .mf{padding:12px 20px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end;align-items:center}
+.pick{max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:10px;margin-top:10px}
+.pick label{display:flex;gap:10px;align-items:flex-start;padding:9px 12px;border-bottom:1px solid var(--line);cursor:pointer}.pick label:last-child{border-bottom:0}.pick label:hover{background:var(--soft)}
+.pick input{margin-top:3px;accent-color:var(--ink)}
+.sec{margin-bottom:18px}.sec>h3{margin-bottom:8px;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.sec .box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:14px}
+.chk{display:flex;gap:8px;align-items:center;font-size:13.5px}.chk input{accent-color:var(--ink);width:16px;height:16px}
+.m-ok{color:var(--ok)}.m-err{color:var(--err)}.m-warn{color:var(--warn)}.m-info{color:var(--muted)}
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(14px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;opacity:0;pointer-events:none;transition:.2s;max-width:92vw;z-index:90;font-size:13.5px}
+#toast.on{opacity:1;transform:translateX(-50%)}
+.skel{height:14px;border-radius:6px;background:var(--soft);margin:10px 0}
+@keyframes fade{from{opacity:0}}@keyframes slide{from{transform:translateX(30px);opacity:0}}@keyframes pop{from{opacity:0;transform:translate(-50%,-48%)}}
+@media (max-width:980px){#app{grid-template-columns:1fr}#nav{position:static;height:auto;flex-direction:row;flex-wrap:wrap;gap:2px;padding:8px}#nav .ngroup,#nav .brand,#nav .foot{display:none}.split{grid-template-columns:1fr}.g2,.g3,.g4{grid-template-columns:1fr}#main{padding:18px 16px 80px}#bar{padding:8px 16px}.mgrid{grid-template-columns:repeat(3,1fr)}}
+@media print{#nav,#bar,.acts,.btn,#layer,#toast{display:none!important}#app{display:block}#main{padding:0;max-width:none}.card{border:0;padding:0}body{background:#fff;color:#000}}
+</style>
+<div id="app">
+  <nav id="nav"></nav>
+  <div id="col"><header id="bar"></header><main id="main"></main></div>
+</div>
+<div id="layer"></div>
+<div id="toast" role="status"></div>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.14.1/firebase-app-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.14.1/firebase-auth-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.14.1/firebase-firestore-compat.js"></script>
+
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
+<script>
+const SEED={"sources": [{"id": "S01", "name": "FAD - EBITDA Report", "owner": "Finance (FAD)"}, {"id": "S02", "name": "FAD - TBU Inventory Report", "owner": "Finance (FAD)"}, {"id": "S03", "name": "FAD - COGM Report", "owner": "Finance (FAD)"}, {"id": "S04", "name": "Mill Efficiency Report", "owner": "MBOS Team"}, {"id": "S05", "name": "Mill MBOS Report", "owner": "MBOS Team"}, {"id": "S06", "name": "Mill HR Report", "owner": "HR Mill"}, {"id": "S07", "name": "PPIC Report", "owner": "PPIC"}, {"id": "S08", "name": "TSCRD - CMC & CMR Report", "owner": "TSCRD"}, {"id": "S09", "name": "OTIF Dashboard Report", "owner": "Warehouse / Logistic"}, {"id": "S10", "name": "Mill QC Workmanship Report", "owner": "QC Departemen"}, {"id": "S11", "name": "Mill QC NCR Report", "owner": "QC Departemen"}], "kpis": [{"id": "K01", "name": "EBITDA Amount (Mill)", "bsc": "Financial", "uom": "USD", "sign": "+", "agg": "Sum", "src": "S01", "base": 35764038.14, "bank": 32206461.01, "oly": 38647753.21, "defn": "Profit generated from mill operations before tax and non-operational cost. Shows overall financial performance.", "form": "Amount EBITDA", "demo": false, "mt": [2483912.0, 2475081.0, 1745178.0, 2585963.0, 2655080.0, 2689336.0, 2918755.0, 2934101.0, 2988686.0, 3055330.0, 3053876.0, 2621163.0]}, {"id": "K02", "name": "Total Delivery Cash Cost (Mill)", "bsc": "Financial", "uom": "USD/MT", "sign": "-", "agg": "Last", "src": "S01", "base": 1193.18, "bank": 1195.52, "oly": 1135.75, "defn": "Total cost spent to produce, handle, and deliver finished goods to customers. ", "form": "COGS + D-Cost", "demo": false, "mt": [1202.5, 1202.46, 1211.62, 1201.75, 1201.16, 1201.1, 1188.83, 1188.66, 1188.92, 1188.27, 1188.25, 1191.59]}, {"id": "K03", "name": "Sales Volume (Mill Exclude STO)", "bsc": "Customer", "uom": "MT", "sign": "+", "agg": "Sum", "src": "S01", "base": 104468.0, "bank": 116662.0, "oly": 122494.59, "defn": "Total quantity of products sold to customers excluding internal transfers. (For Cikupa, Sales Volume can be taken from EBITDA Report by FAD)", "form": "Total Sales Volume Mill (Exc. STO)", "demo": false, "mt": [9234.0, 9170.0, 7102.0, 9334.0, 9459.0, 9549.0, 10438.0, 10575.0, 10598.0, 10817.0, 10794.0, 9592.0]}, {"id": "K04", "name": "Inventory Achievement (JR + FG) (Mill)", "bsc": "Process", "uom": "%", "sign": "+", "agg": "Last", "src": "S02", "base": 86.1863, "bank": 90.0, "oly": 95.0, "defn": "Achievement of inventory level compared to optimum stock for raw materials (JR) and finished goods (FG).", "form": "Avg Achievement SFG + FG Warehouse", "demo": false, "mt": null}, {"id": "K05", "name": "Total Inventory Amount (FG & Raw Material)", "bsc": "Financial", "uom": "USD", "sign": "-", "agg": "Last", "src": "S02", "base": 11678521.0, "bank": 11328165.37, "oly": 11094594.95, "defn": "Measures total stock (finished goods + raw materials) to ensure inventory stays at optimum level for smooth production and delivery", "form": "Amount Inventory Raw Material (JR + Plastic + Carton) +  Finished Goods", "demo": false, "mt": null}, {"id": "K06", "name": "Conversion Cost", "bsc": "Financial", "uom": "USD/MT", "sign": "-", "agg": "Last", "src": "S03", "base": 212.4, "bank": 208.0, "oly": 203.0, "defn": "Overall conversion cost per ton (excl. pulp and depreciation).", "form": "Data simulasi (tidak ada nilai di Excel dummy)", "demo": true, "mt": null}, {"id": "K07", "name": "OEE CVT (Mill)", "bsc": "Process", "uom": "%", "sign": "+", "agg": "Last", "src": "S04", "base": 33.4723, "bank": 38.21, "oly": 40.12, "defn": "Overall Equipment Effectiveness measuring machine availability, performance, and quality output.", "form": "OE * MU", "demo": false, "mt": [34.9738, 38.4499, 27.7968, 36.5307, 35.8238, 37.3723, 39.5332, 42.122, 43.624, 42.3576, 43.6767, 36.9327]}, {"id": "K08", "name": "Base Paper Waste", "bsc": "Process", "uom": "%", "sign": "-", "agg": "Last", "src": "S04", "base": 3.4018, "bank": 3.44, "oly": 3.1, "defn": "Amount of base paper wasted during converting process. Lower value shows better efficiency.", "form": "BP = (JR Consume - Prod Vol) / JR Consume", "demo": false, "mt": null}, {"id": "K09", "name": "Total MBOS Project Implementation (Mill)", "bsc": "Process", "uom": "%", "sign": "+", "agg": "Last", "src": "S05", "base": 99.2414, "bank": 100.0, "oly": 100.0, "defn": "Number and completion rate of MBOS improvement projects (SGA/JDI) implemented and closed.", "form": "AVG Achievement SDA + SGA + JDI Completion Mill", "demo": false, "mt": null}, {"id": "K10", "name": "Total MBOS Project Implementation Dept (PPIC)", "bsc": "Org.", "uom": "%", "sign": "+", "agg": "Last", "src": "S05", "base": 120.6205, "bank": 100.0, "oly": 100.0, "defn": "Number and completion rate of MBOS improvement projects (SGA/JDI) implemented and closed.", "form": "SGA Submit vs E-mpro + SGA Achievement + JDI Completion Achievement", "demo": false, "mt": null}, {"id": "K11", "name": "Manpower Productivity (Mill)", "bsc": "Org.", "uom": "MT/HC", "sign": "+", "agg": "Last", "src": "S06", "base": 7.6025, "bank": 8.13, "oly": 8.53, "defn": "Output produced per employee, showing workforce efficiency.", "form": "Prod Vol / Headcount (Mill)", "demo": false, "mt": null}, {"id": "K12", "name": "Revitalize Workforce (Mill)", "bsc": "Org.", "uom": "%", "sign": "+", "agg": "Last", "src": "S06", "base": 101.0603, "bank": 100.0, "oly": 110.0, "defn": "Initiatives to improve workforce capability, structure, and productivity.", "form": "From HR Report", "demo": false, "mt": null}, {"id": "K13", "name": "Actual Production Volume vs Plan Production", "bsc": "Process", "uom": "%", "sign": "+", "agg": "Average", "src": "S07", "base": 101.3152, "bank": 100.0, "oly": 100.0, "defn": "Comparison between actual production output and planned production target (production planning at beginning of month).", "form": "Actual Prod Vol / Production Plan PPIC", "demo": false, "mt": null}, {"id": "K14", "name": "CMC & CMR Achievement (Mill)", "bsc": "Customer", "uom": "%", "sign": "+", "agg": "Last", "src": "S08", "base": 70.13, "bank": 90.0, "oly": 100.0, "defn": "Achievement rate in handling and closing Critical & Major customer complaints effectively.", "form": "Average Achievement CMC & CMR", "demo": false, "mt": null}, {"id": "K15", "name": "OTIF Shipment", "bsc": "Customer", "uom": "%", "sign": "+", "agg": "Last", "src": "S09", "base": 89.9471, "bank": 97.81, "oly": 98.42, "defn": "On Time In Full delivery performance (correct quantity delivered on schedule).", "form": "Avg OTIF by Count & OTIFby Weight", "demo": false, "mt": null}, {"id": "K16", "name": "Workmanship Production", "bsc": "Process", "uom": "%", "sign": "+", "agg": "Average", "src": "S10", "base": 96.2, "bank": 97.0, "oly": 98.0, "defn": "Memastikan kualitas produk yang dihasilkan produksi sesuai spesifikasi.", "form": "Data simulasi (tidak ada nilai di Excel dummy)", "demo": true, "mt": null}, {"id": "K17", "name": "NCR Resolution Completion Rate", "bsc": "Org.", "uom": "%", "sign": "+", "agg": "Average", "src": "S11", "base": 92.0, "bank": 95.0, "oly": 100.0, "defn": "Tingkat penyelesaian NCR (Non-Conformance Report) tepat waktu.", "form": "Data simulasi (tidak ada nilai di Excel dummy)", "demo": true, "mt": null}], "roles": [{"id": "R1", "name": "Mill Head X", "person": "Budi Santoso (contoh)", "items": [{"k": "K01", "w": 0.05}, {"k": "K02", "w": 0.2}, {"k": "K03", "w": 0.05}, {"k": "K14", "w": 0.2}, {"k": "K07", "w": 0.25}, {"k": "K08", "w": 0.05}, {"k": "K04", "w": 0.05}, {"k": "K09", "w": 0.05}, {"k": "K11", "w": 0.05}, {"k": "K12", "w": 0.05}]}, {"id": "R2", "name": "Head of PPIC", "person": "Rina Wijaya (contoh)", "items": [{"k": "K05", "w": 0.2}, {"k": "K03", "w": 0.2}, {"k": "K13", "w": 0.1}, {"k": "K15", "w": 0.2}, {"k": "K07", "w": 0.2}, {"k": "K10", "w": 0.1}]}, {"id": "R3", "name": "Production Head (N-2)", "person": "Agus Pratama (contoh)", "items": [{"k": "K06", "w": 0.15}, {"k": "K14", "w": 0.15}, {"k": "K07", "w": 0.15}, {"k": "K13", "w": 0.1}, {"k": "K08", "w": 0.1}, {"k": "K16", "w": 0.1}, {"k": "K17", "w": 0.05}, {"k": "K09", "w": 0.1}, {"k": "K11", "w": 0.1}]}], "sample": {"K01": [3067775.71, 3004860.44, 1492592.7, 2277316.83, 1475494.27, 1130236.55, 1576301.16, 1338749.82, 1516277.35, 2196820.62, 2195775.18, 1884649.1], "K02": [1210.01, 1207.68, 1222.95, 1207.78, 1225.17, 1224.35, 1245.08, 1239.8, 1265.07, 1219.42, 1219.41, 1222.84], "K03": [9588.58, 10676.76, 8596.41, 9989.08, 10875.56, 10826.86, 10188.51, 8086.35, 8586.49, 11064.53, 11041.0, 9811.5], "K04": [88.47, 82.02, 90.74, 81.75, 76.44, 78.7, 85.07, 56.54, 53.07, 83.31, 83.31, 83.31], "K05": [8653522.17, 8279168.24, 7259159.9, 7969113.85, 8490595.43, 7571701.43, 9289603.33, 12718911.19, 12481574.38, 12481574.38, 12481574.38, 12481574.38], "K06": [209.1, 210.4, 207.8, 209.9, 211.2, 208.6, 210.0, 209.3, 208.9, 209.7, 209.2, 208.8], "K07": [36.0709, 37.1777, 31.014, 35.5142, 36.9261, 37.4232, 38.7359, 35.0964, 35.5916, 41.198, 42.481, 35.9216], "K08": [4.2547, 4.085, 3.4334, 2.7566, 2.9131, 3.3612, 3.653, 3.4184, 3.483, 3.48, 3.48, 3.48], "K09": [68.45, 54.61, 91.32, 98.47, 92.1, 96.83, 96.6, 94.87, 104.99, 104.99, 104.99, 104.99], "K10": [115.9367, 115.9367, 115.9367, 115.9367, 115.9367, 115.9367, 115.9367, 115.9367, 115.9367, 115.9367, 115.9367, 115.9367], "K11": [7.8998, 7.3254, 7.2755, 8.162, 8.5089, 8.8312, 8.8242, 8.3486, 7.9294, 8.12, 8.12, 8.12], "K12": [100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0], "K13": [96.9636, 101.192, 106.1087, 107.8479, 102.9776, 105.6263, 102.3011, 104.3946, 98.1646, 102.84, 102.84, 102.84], "K14": [170.42, 147.49, 156.36, 181.4, 173.78, 174.6, 164.66, 166.64, 50.05, 157.24, 157.24, 157.24], "K15": [98.495, 98.31, 98.47, 95.89, 97.76, 98.61, 96.485, 98.785, 98.845, 97.9611, 97.9611, 97.9611], "K16": [96.8, 97.2, 96.5, 97.4, 97.1, 96.9, 97.6, 97.0, 96.7, 97.3, 97.2, 97.4], "K17": [93, 96, 94, 97, 95, 98, 94, 96, 95, 97, 96, 98]}, "sampleT": {"K01": [2483912.0, 2475081.0, 1745178.0, 2585963.0, 2655080.0, 2689336.0, 2918755.0, 2934101.0, 2988686.0, 3055330.0, 3053876.0, 2621163.0], "K02": [1202.5, 1202.46, 1211.62, 1201.75, 1201.16, 1201.1, 1188.83, 1188.66, 1188.92, 1188.27, 1188.25, 1191.59], "K03": [9234.0, 9170.0, 7102.0, 9334.0, 9459.0, 9549.0, 10438.0, 10575.0, 10598.0, 10817.0, 10794.0, 9592.0], "K04": null, "K05": null, "K06": null, "K07": [34.9738, 38.4499, 27.7968, 36.5307, 35.8238, 37.3723, 39.5332, 42.122, 43.624, 42.3576, 43.6767, 36.9327], "K08": null, "K09": null, "K10": null, "K11": null, "K12": null, "K13": null, "K14": null, "K15": null, "K16": null, "K17": null}, "sampleY": {"K02": {"12": 1226.8661}, "K07": {"12": 37.164}}};
+/* ===== Engine v2: aturan skor dinamis (bisa diatur per KPI) ===== */
+const DEF_CFG = {
+  year: 2026,
+  cap: { min: 0, max: 1.2 },
+  anomaly: 0.4,        /* tandai perubahan > 40% dari bulan lalu */
+  reconTol: 0.001,     /* toleransi rekonsiliasi (relatif) */
+  grades: [
+    { min: 1.1, label: 'Istimewa' }, { min: 1.0, label: 'Baik sekali' },
+    { min: 0.9, label: 'Baik' }, { min: 0.8, label: 'Cukup' }, { min: 0, label: 'Perlu perbaikan' }
+  ],
+  bsc: ['Financial', 'Customer', 'Process', 'Org.']
+};
+
+/* ---------- parser rumus aman (tanpa eval) ---------- */
+function fxTokenize(s) {
+  const t = []; let i = 0;
+  while (i < s.length) {
+    const c = s[i];
+    if (/\s/.test(c)) { i++; continue; }
+    if (/[0-9.]/.test(c)) {
+      let j = i; while (j < s.length && /[0-9.]/.test(s[j])) j++;
+      let v = parseFloat(s.slice(i, j)); if (isNaN(v)) throw new Error('Angka tidak valid');
+      if (s[j] === '%') { v /= 100; j++; }
+      t.push({ t: 'n', v }); i = j; continue;
+    }
+    if (/[A-Za-z_]/.test(c)) { let j = i; while (j < s.length && /[A-Za-z0-9_]/.test(s[j])) j++; t.push({ t: 'i', v: s.slice(i, j).toUpperCase() }); i = j; continue; }
+    const two = s.substr(i, 2);
+    if (['<=', '>=', '<>', '!=', '==', '&&', '||'].includes(two)) { t.push({ t: 'o', v: two }); i += 2; continue; }
+    if ('+-*/^(),<>=!'.includes(c)) { t.push({ t: 'o', v: c }); i++; continue; }
+    throw new Error('Karakter tidak dikenal: "' + c + '"');
+  }
+  return t;
+}
+const FX_VARS = { A: 'A', ACTUAL: 'A', T: 'T', TARGET: 'T', B: 'B', BASELINE: 'B', O: 'O', OLYMPIC: 'O' };
+const FX_FUNCS = {
+  MIN: (...a) => Math.min(...a), MAX: (...a) => Math.max(...a), ABS: Math.abs, SQRT: Math.sqrt,
+  ROUND: (x, n) => { const p = Math.pow(10, n || 0); return Math.round(x * p) / p; },
+  CLAMP: (x, lo, hi) => Math.max(lo, Math.min(hi, x)),
+  IF: (c, a, b) => (c ? a : b), AND: (...a) => (a.every(Boolean) ? 1 : 0), OR: (...a) => (a.some(Boolean) ? 1 : 0), NOT: x => (x ? 0 : 1)
+};
+function fxParse(src) {
+  const toks = fxTokenize(String(src || ''));
+  if (!toks.length) throw new Error('Rumus kosong');
+  let p = 0;
+  const peek = () => toks[p], eat = v => { const k = toks[p]; if (k && k.t === 'o' && k.v === v) { p++; return true; } return false; };
+  function expect(v) { if (!eat(v)) throw new Error('Diharapkan "' + v + '"'); }
+  function or() { let l = and(); while (eat('||')) { const r = and(), L = l; l = e => (L(e) || r(e) ? 1 : 0); } return l; }
+  function and() { let l = cmp(); while (eat('&&')) { const r = cmp(), L = l; l = e => (L(e) && r(e) ? 1 : 0); } return l; }
+  function cmp() {
+    const l = add(); const k = peek();
+    if (k && k.t === 'o' && ['<', '>', '<=', '>=', '=', '==', '<>', '!='].includes(k.v)) {
+      p++; const r = add(), op = k.v;
+      return e => { const a = l(e), b = r(e); return ({ '<': a < b, '>': a > b, '<=': a <= b, '>=': a >= b, '=': a === b, '==': a === b, '<>': a !== b, '!=': a !== b }[op]) ? 1 : 0; };
+    }
+    return l;
+  }
+  function add() { let l = mul(); for (;;) { if (eat('+')) { const r = mul(), L = l; l = e => L(e) + r(e); } else if (eat('-')) { const r = mul(), L = l; l = e => L(e) - r(e); } else return l; } }
+  function mul() { let l = pow(); for (;;) { if (eat('*')) { const r = pow(), L = l; l = e => L(e) * r(e); } else if (eat('/')) { const r = pow(), L = l; l = e => L(e) / r(e); } else return l; } }
+  function pow() { const b = un(); if (eat('^')) { const x = pow(); return e => Math.pow(b(e), x(e)); } return b; }
+  function un() { if (eat('-')) { const x = un(); return e => -x(e); } if (eat('!')) { const x = un(); return e => (x(e) ? 0 : 1); } return prim(); }
+  function prim() {
+    const k = toks[p++];
+    if (!k) throw new Error('Rumus berakhir terlalu cepat');
+    if (k.t === 'n') return () => k.v;
+    if (k.t === 'i') {
+      if (eat('(')) {
+        const args = []; if (!eat(')')) { do args.push(or()); while (eat(',')); expect(')'); }
+        const f = FX_FUNCS[k.v]; if (!f) throw new Error('Fungsi tidak dikenal: ' + k.v);
+        return e => f(...args.map(a => a(e)));
+      }
+      const vn = FX_VARS[k.v]; if (!vn) throw new Error('Variabel tidak dikenal: ' + k.v + ' (pakai Actual, Target, Baseline, Olympic)');
+      return e => e[vn];
+    }
+    if (k.t === 'o' && k.v === '(') { const x = or(); expect(')'); return x; }
+    throw new Error('Tidak diharapkan: "' + k.v + '"');
+  }
+  const fn = or();
+  if (p < toks.length) throw new Error('Sisa rumus tidak terbaca: "' + toks[p].v + '"');
+  return fn;
+}
+function fxCheck(src) { try { const f = fxParse(src); const v = f({ A: 1, T: 1, B: 1, O: 1 }); return { ok: true, sample: v }; } catch (e) { return { ok: false, err: e.message }; } }
+
+/* ---------- aturan skor ---------- */
+const RULE_TYPES = {
+  up:      { name: 'Makin tinggi makin bagus', desc: 'Skor = Actual ÷ Target. Cocok untuk volume, efisiensi, OTIF.' },
+  down:    { name: 'Makin rendah makin bagus', desc: 'Skor = 2 − (Actual ÷ Target). Cocok untuk biaya, waste, inventory.' },
+  target:  { name: 'Harus mendekati target', desc: 'Skor turun jika menyimpang ke atas maupun ke bawah dari target.' },
+  binary:  { name: 'Lulus / tidak lulus', desc: 'Skor penuh jika syarat terpenuhi, selain itu nol. Contoh: Zero Accident.' },
+  bands:   { name: 'Skala nilai (tabel)', desc: 'Skor ditentukan dari tabel batas yang Anda tulis sendiri.' },
+  formula: { name: 'Rumus sendiri', desc: 'Tulis rumus dengan Actual, Target, Baseline, Olympic.' }
+};
+const BANDS_BASIS = { 'A/T': 'Actual ÷ Target', 'T/A': 'Target ÷ Actual', 'A-T': 'Actual − Target', 'A': 'Nilai Actual' };
+function defaultRule(type) {
+  switch (type) {
+    case 'target': return { type, k: 1 };
+    case 'binary': return { type, op: '<=', pass: 1, fail: 0 };
+    case 'bands': return { type, basis: 'A/T', rows: [{ min: 0, score: 0 }, { min: 0.8, score: 0.6 }, { min: 0.9, score: 0.8 }, { min: 1, score: 1 }, { min: 1.1, score: 1.2 }] };
+    case 'formula': return { type, expr: 'Actual / Target' };
+    default: return { type: type === 'down' ? 'down' : 'up' };
+  }
+}
+function capOf(kpi, cfg) { const c = (kpi && kpi.cap) || (cfg && cfg.cap) || DEF_CFG.cap; return { min: c.min == null ? 0 : c.min, max: c.max == null ? 1.2 : c.max }; }
+function bandsValue(basis, a, t) { return basis === 'T/A' ? t / a : basis === 'A-T' ? a - t : basis === 'A' ? a : a / t; }
+
+/* hasil mentah (sebelum dibatasi cap) */
+function ruleRaw(kpi, a, t) {
+  if (a == null || isNaN(a)) return null;
+  const r = kpi.rule || { type: 'up' };
+  let raw;
+  switch (r.type) {
+    case 'down': if (!t) return null; raw = 2 - a / t; break;
+    case 'target': if (!t) return null; raw = 1 - Math.abs(a - t) / Math.abs(t) * (r.k == null ? 1 : r.k); break;
+    case 'binary': {
+      if (t == null) return null;
+      const ok = r.op === '>=' ? a >= t : r.op === '=' ? a === t : a <= t;
+      raw = ok ? (r.pass == null ? 1 : r.pass) : (r.fail == null ? 0 : r.fail); break;
+    }
+    case 'bands': {
+      if (t == null && r.basis !== 'A') return null;
+      const v = bandsValue(r.basis || 'A/T', a, t); if (!isFinite(v)) return null;
+      const rows = (r.rows || []).slice().sort((x, y) => x.min - y.min);
+      raw = rows.length ? rows[0].score : 0;
+      for (const w of rows) if (v >= w.min) raw = w.score;
+      break;
+    }
+    case 'formula': {
+      try { raw = fxParse(r.expr)({ A: a, T: t, B: kpi.target && kpi.target.base, O: kpi.target && kpi.target.oly }); } catch (e) { return null; }
+      break;
+    }
+    default: if (!t) return null; raw = a / t;
+  }
+  return typeof raw === 'number' && isFinite(raw) ? raw : null;
+}
+function achOf(kpi, a, t, cfg) {
+  const raw = ruleRaw(kpi, a, t); if (raw == null) return null;
+  const c = capOf(kpi, cfg); return Math.max(c.min, Math.min(c.max, raw));
+}
+function ruleText(kpi) {
+  const r = kpi.rule || { type: 'up' };
+  switch (r.type) {
+    case 'up': return 'Makin tinggi makin bagus';
+    case 'down': return 'Makin rendah makin bagus';
+    case 'target': return 'Mendekati target';
+    case 'binary': return 'Lulus jika Actual ' + ({ '<=': '≤', '>=': '≥', '=': '=' }[r.op] || '≤') + ' Target';
+    case 'bands': return 'Skala nilai (' + (r.rows || []).length + ' batas)';
+    case 'formula': return 'Rumus: ' + r.expr;
+  }
+  return '';
+}
+
+/* ---------- data & periode ---------- */
+const ymKey = (year, m) => year + '-' + String(m).padStart(2, '0');
+const vKey = (kid, year, m) => kid + '__' + ymKey(year, m);
+const lKey = (sid, year, m) => sid + '__' + ymKey(year, m);
+function monthInfo(D, kpi, year, m) {
+  const L = kpi.srcId ? D.locks[lKey(kpi.srcId, year, m)] : null;
+  const v = D.values[vKey(kpi.id, year, m)];
+  return { locked: !!(L && L.status === 'locked' && v && v.a != null), v };
+}
+function phasedTarget(kpi, m) {
+  const tg = kpi.target || {};
+  if (tg.monthly && tg.monthly[m - 1] != null) return tg.monthly[m - 1];
+  if (tg.bank == null) return null;
+  return kpi.agg === 'Sum' ? tg.bank / 12 : tg.bank;
+}
+function lockedMonths(D, kpi, year, upTo) { const ms = []; for (let m = 1; m <= upTo; m++) if (monthInfo(D, kpi, year, m).locked) ms.push(m); return ms; }
+
+function kpiYTD(D, kpi, year, upTo, cfg) {
+  const ms = lockedMonths(D, kpi, year, upTo);
+  if (!ms.length) return null;
+  const tg = kpi.target || {};
+  const vs = ms.map(m => D.values[vKey(kpi.id, year, m)]);
+  const mt = (v, m) => (v.t != null ? v.t : phasedTarget(kpi, m));
+  if (kpi.evalMode === 'monthlyAvg') {
+    const arr = ms.map((m, i) => achOf(kpi, vs[i].a, mt(vs[i], m), cfg)).filter(x => x != null);
+    const ach = arr.length ? arr.reduce((s, x) => s + x, 0) / arr.length : null;
+    const a = vs.reduce((s, v) => s + v.a, 0) / vs.length;
+    return { a, t: null, ach, months: ms, last: ms[ms.length - 1], avgMode: true };
+  }
+  let a;
+  const ld = vs[vs.length - 1];
+  switch (kpi.agg) {
+    case 'Sum': a = vs.reduce((s, v) => s + v.a, 0); break;
+    case 'Average': a = vs.reduce((s, v) => s + v.a, 0) / vs.length; break;
+    case 'Min': a = Math.min(...vs.map(v => v.a)); break;
+    case 'Max': a = Math.max(...vs.map(v => v.a)); break;
+    default: a = ld.y != null ? ld.y : ld.a;
+  }
+  const mode = tg.ytdMode || 'auto';
+  let t;
+  if (mode === 'annual' || (mode === 'auto' && kpi.agg !== 'Sum')) t = tg.bank;
+  else if (mode === 'lastMonth') t = mt(ld, ms[ms.length - 1]);
+  else t = vs.reduce((s, v, i) => s + (mt(v, ms[i]) || 0), 0);
+  return { a, t, ach: achOf(kpi, a, t, cfg), months: ms, last: ms[ms.length - 1] };
+}
+function monthlyAch(D, kpi, year, upTo, cfg) {
+  const out = [];
+  for (let m = 1; m <= upTo; m++) { const i = monthInfo(D, kpi, year, m); out.push(i.locked ? achOf(kpi, i.v.a, i.v.t != null ? i.v.t : phasedTarget(kpi, m), cfg) : null); }
+  return out;
+}
+function personItems(D, person) {
+  const role = D.roles[person.roleId];
+  return (person.custom || (role && role.items) || []);
+}
+function scorePerson(D, person, upTo, cfg) {
+  const year = cfg.year;
+  const rows = personItems(D, person).map(it => {
+    const kpi = D.items[it.k];
+    const ytd = kpi && !kpi.archived ? kpiYTD(D, kpi, year, upTo, cfg) : null;
+    return { kpi, k: it.k, w: it.w, ytd, score: ytd && ytd.ach != null ? it.w * ytd.ach : null };
+  }).filter(r => r.kpi && !r.kpi.archived);
+  const wTotal = rows.reduce((s, r) => s + r.w, 0);
+  const wFilled = rows.filter(r => r.score != null).reduce((s, r) => s + r.w, 0);
+  const sum = rows.reduce((s, r) => s + (r.score || 0), 0);
+  const complete = rows.length > 0 && rows.every(r => r.ytd && r.ytd.months.includes(upTo));
+  return { rows, wTotal, wFilled, sum, running: wFilled > 0 ? sum / wFilled : null, complete, missing: rows.filter(r => !(r.ytd && r.ytd.months.includes(upTo))).length, noSource: rows.filter(r => !r.kpi.srcId).length };
+}
+function gradeOf(cfg, s) {
+  if (s == null) return '';
+  const g = (cfg.grades || []).slice().sort((a, b) => b.min - a.min).find(x => s >= x.min - 1e-9);
+  return g ? g.label : '';
+}
+
+function fnv(str) { let h = 0x811c9dc5; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(16).toUpperCase().padStart(8, '0'); }
+function parseNum(s) {
+  if (s == null) return null;
+  if (typeof s === 'number') return isFinite(s) ? s : null;
+  let x = String(s).trim().replace(/\s/g, '').replace(/%$/, '');
+  if (x === '' || x === '-') return null;
+  const hasC = x.includes(','), hasD = x.includes('.');
+  if (hasC && hasD) { if (x.lastIndexOf(',') > x.lastIndexOf('.')) x = x.replace(/\./g, '').replace(',', '.'); else x = x.replace(/,/g, ''); }
+  else if (hasC) x = /^-?\d{1,3}(,\d{3})+$/.test(x) ? x.replace(/,/g, '') : x.replace(',', '.');
+  else if (hasD && (x.match(/\./g) || []).length > 1) x = x.replace(/\./g, '');
+  if (!/^-?\d+(\.\d+)?(e[+-]?\d+)?$/i.test(x)) return NaN;
+  return parseFloat(x);
+}
+
+if (typeof module !== 'undefined') module.exports = { DEF_CFG, fxParse, fxCheck, RULE_TYPES, BANDS_BASIS, defaultRule, ruleRaw, achOf, ruleText, ymKey, vKey, lKey, monthInfo, phasedTarget, kpiYTD, monthlyAch, scorePerson, gradeOf, fnv, parseNum, capOf, personItems };
+
+/* ===== Store: Firestore (koleksi kpi_*) + fallback localStorage ===== */
+const IN_FRAME = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
+const FB_CONFIG = { apiKey:"AIzaSyBBRo7tTq25VAaES42pEbTlH1_9jvhAm4Y", authDomain:"packaging-wms.firebaseapp.com", projectId:"packaging-wms", storageBucket:"packaging-wms.firebasestorage.app", messagingSenderId:"808365853689", appId:"1:808365853689:web:4171dfd98ce30776a40b28" };
+const LS_KEY = 'kpi-gw-v3';
+const COLS = ['items', 'sources', 'roles', 'people', 'teams', 'values', 'locks', 'drafts', 'cfg'];
+const PREFIX = 'kpi_';
+function emptyD() { const d = { audit: [] }; COLS.forEach(c => { d[c] = {}; }); return d; }
+let D = emptyD();
+const STORE = { mode: 'local', state: 'off', msg: '', db: null, ready: {}, loaded: true, onChange: null, actor: () => 'Sistem' };
+
+const getCfg = () => Object.assign({}, DEF_CFG, D.cfg.main || {});
+const pad2 = n => String(n).padStart(2, '0');
+const nowStr = () => { const d = new Date(); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()); };
+
+function nextId(prefix, col) {
+  let max = 0; Object.keys(D[col]).forEach(id => { const m = /^[A-Z]+(\d+)$/.exec(id); if (m) max = Math.max(max, +m[1]); });
+  return prefix + String(max + 1).padStart(3, '0');
+}
+
+/* ---- persistensi lokal ---- */
+let saveT = null;
+function localSave() {
+  clearTimeout(saveT);
+  saveT = setTimeout(() => { if (STORE.mode !== 'local') return; try { localStorage.setItem(LS_KEY, JSON.stringify(D)); } catch (e) {} }, 250);
+}
+function localLoad() {
+  try { const j = localStorage.getItem(LS_KEY); if (j) { const o = JSON.parse(j); const d = emptyD(); COLS.forEach(c => { d[c] = o[c] || {}; }); d.audit = o.audit || []; return d; } } catch (e) {}
+  return null;
+}
+let renderT = null;
+function changed() {
+  localSave();
+  clearTimeout(renderT);
+  renderT = setTimeout(() => { if (STORE.onChange) STORE.onChange(); }, 40);
+}
+
+/* ---- tulis ---- */
+function fbSet(col, id, obj) {
+  if (STORE.mode !== 'fb') return;
+  STORE.db.collection(PREFIX + col).doc(id).set({ j: JSON.stringify(obj), u: Date.now() }).catch(fbFail);
+}
+function fbFail(e) { console.error('Firestore:', e); setStoreState('err', (e && (e.code || e.message)) || String(e)); }
+function put(col, id, obj) { D[col][id] = obj; fbSet(col, id, obj); changed(); return obj; }
+function del(col, id) {
+  delete D[col][id];
+  if (STORE.mode === 'fb') STORE.db.collection(PREFIX + col).doc(id).delete().catch(fbFail);
+  changed();
+}
+/* banyak tulisan sekaligus: ops = [{col,id,obj}] atau [{col,id,del:true}] */
+function putMany(ops) {
+  ops.forEach(o => { if (o.del) delete D[o.col][o.id]; else D[o.col][o.id] = o.obj; });
+  if (STORE.mode === 'fb') {
+    for (let i = 0; i < ops.length; i += 400) {
+      const b = STORE.db.batch();
+      ops.slice(i, i + 400).forEach(o => { const r = STORE.db.collection(PREFIX + o.col).doc(o.id); if (o.del) b.delete(r); else b.set(r, { j: JSON.stringify(o.obj), u: Date.now() }); });
+      b.commit().catch(fbFail);
+    }
+  }
+  changed();
+}
+function audit(action, detail, extra) {
+  const e = Object.assign({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), ts: nowStr(), actor: STORE.actor(), action, detail }, extra || {});
+  D.audit.unshift(e); if (D.audit.length > 300) D.audit.length = 300;
+  if (STORE.mode === 'fb') STORE.db.collection(PREFIX + 'audit').doc(e.id).set({ j: JSON.stringify(e), u: Date.now() }).catch(fbFail);
+  changed();
+}
+
+/* ---- status sinkron ---- */
+function setStoreState(state, msg) { STORE.state = state; STORE.msg = msg || ''; if (STORE.onStatus) STORE.onStatus(); }
+
+/* ---- Firestore ---- */
+function connectFirebase() {
+  if (IN_FRAME || !FB_CONFIG || !window.firebase || !window.firebase.initializeApp) { setStoreState('off'); return; }
+  setStoreState('wait');
+  try {
+    if (!(window.firebase.apps && window.firebase.apps.length)) window.firebase.initializeApp(FB_CONFIG);
+    window.firebase.auth().signInAnonymously().then(() => {
+      STORE.db = window.firebase.firestore(); STORE.mode = 'fb'; STORE.loaded = false; STORE.ready = {};
+      D = emptyD();
+      const fail = e => { STORE.mode = 'local'; STORE.loaded = true; D = localLoad() || emptyD(); changed(); setStoreState('err', (e && (e.code || e.message)) || String(e)); };
+      const mark = c => { STORE.ready[c] = true; if (COLS.concat(['audit']).every(x => STORE.ready[x])) { STORE.loaded = true; setStoreState('on'); } changed(); };
+      COLS.forEach(c => {
+        STORE.db.collection(PREFIX + c).onSnapshot(snap => {
+          snap.docChanges().forEach(ch => {
+            if (ch.type === 'removed') delete D[c][ch.doc.id];
+            else { try { D[c][ch.doc.id] = JSON.parse(ch.doc.data().j); } catch (e) {} }
+          });
+          mark(c);
+        }, fail);
+      });
+      STORE.db.collection(PREFIX + 'audit').orderBy('u', 'desc').limit(300).onSnapshot(snap => {
+        D.audit = snap.docs.map(d => { try { return JSON.parse(d.data().j); } catch (e) { return null; } }).filter(Boolean);
+        mark('audit');
+      }, fail);
+    }).catch(e => { const c = (e && e.code) || String(e); STORE.mode = 'local'; STORE.loaded = true; D = localLoad() || emptyD(); changed(); setStoreState('err', c === 'auth/network-request-failed' ? 'Tidak ada koneksi internet.' : 'Login anonim gagal (' + c + ').'); });
+  } catch (e) { setStoreState('err', String((e && e.message) || e)); }
+}
+function initStore(onChange, onStatus) {
+  STORE.onChange = onChange; STORE.onStatus = onStatus;
+  const l = localLoad(); if (l) D = l;
+  connectFirebase();
+}
+function resetAll() {
+  const ops = [];
+  COLS.forEach(c => Object.keys(D[c]).forEach(id => ops.push({ col: c, id, del: true })));
+  D.audit = [];
+  putMany(ops);
+}
+
+/* ===== Data demo + impor Excel ===== */
+function lockHash(srcId, year, m, ver) {
+  const parts = Object.values(D.items).filter(k => k.srcId === srcId).sort((a, b) => a.id < b.id ? -1 : 1).map(k => { const v = D.values[vKey(k.id, year, m)] || {}; return [k.id, v.a, v.t, v.y == null ? '' : v.y].join(':'); });
+  return fnv(parts.join('|') + '|' + srcId + '|' + ymKey(year, m) + '|v' + ver);
+}
+
+function loadDemo() {
+  const year = 2026, ops = [], VER = 'Verifikator (contoh)';
+  ops.push({ col: 'cfg', id: 'main', obj: Object.assign({}, DEF_CFG, { year }) });
+  [['T01', 'Produksi'], ['T02', 'PPIC'], ['T03', 'Mill Head']].forEach(t => ops.push({ col: 'teams', id: t[0], obj: { id: t[0], name: t[1] } }));
+  SEED.sources.forEach(s => ops.push({ col: 'sources', id: s.id, obj: { id: s.id, name: s.name, owner: s.owner, active: true } }));
+  const items = {};
+  SEED.kpis.forEach(k => {
+    const it = { id: k.id, name: k.name, bsc: k.bsc, uom: k.uom, srcId: k.src, defn: k.defn || '', agg: k.agg, rule: { type: k.sign === '-' ? 'down' : 'up' },
+      target: { base: k.base, bank: k.bank, oly: k.oly, monthly: k.mt || null, ytdMode: 'auto' }, evalMode: 'ytd', cap: null, demo: !!k.demo };
+    items[k.id] = it; ops.push({ col: 'items', id: k.id, obj: it });
+  });
+  const teamOf = { R1: 'T03', R2: 'T02', R3: 'T01' };
+  SEED.roles.forEach(r => ops.push({ col: 'roles', id: r.id, obj: { id: r.id, name: r.name, teamId: teamOf[r.id], items: r.items.map(i => ({ k: i.k, w: i.w })) } }));
+  const r3 = SEED.roles[2].items.filter(i => i.k !== 'K16').map(i => ({ k: i.k, w: i.w }));
+  r3.push({ k: 'K03', w: 0.1 });
+  [['P001', 'E1001', 'Budi Santoso (contoh)', 'R1', 'T03', null], ['P002', 'E1002', 'Rina Wijaya (contoh)', 'R2', 'T02', 'P001'],
+   ['P003', 'E1003', 'Agus Pratama (contoh)', 'R3', 'T01', 'P001'], ['P004', 'E1004', 'Dewi Lestari (contoh)', 'R3', 'T01', 'P001']].forEach(p =>
+    ops.push({ col: 'people', id: p[0], obj: { id: p[0], nik: p[1], name: p[2], roleId: p[3], teamId: p[4], bossId: p[5], active: true, custom: p[0] === 'P004' ? r3 : null } }));
+  /* data Jan-Sep terkunci */
+  const phased = (k, m) => (k.mt && k.mt[m - 1] != null) ? k.mt[m - 1] : (k.agg === 'Sum' ? k.bank / 12 : k.bank);
+  SEED.kpis.forEach(k => { for (let m = 1; m <= 9; m++) ops.push({ col: 'values', id: vKey(k.id, year, m), obj: { a: SEED.sample[k.id][m - 1], t: phased(k, m) } }); });
+  D = Object.assign(emptyD(), {}); /* pastikan lokal bersih bila mode lokal */
+  const stash = ops.slice();
+  /* terapkan dulu supaya hash bisa dihitung */
+  stash.forEach(o => { D[o.col][o.id] = o.obj; });
+  SEED.sources.forEach(s => { for (let m = 1; m <= 9; m++) { const L = { id: lKey(s.id, year, m), status: 'locked', version: 1, by: VER, at: year + '-' + pad2(m + 1) + '-05 10:00', hash: lockHash(s.id, year, m, 1), evidence: '', history: [] }; D.locks[L.id] = L; ops.push({ col: 'locks', id: L.id, obj: L }); } });
+  const L2 = D.locks[lKey('S06', year, 2)];
+  L2.history = [{ version: 1, hash: L2.hash, at: year + '-03-05 10:00', by: VER, reason: 'Nilai actual diganti (contoh dari CHANGELOG Excel)' }];
+  L2.version = 2; L2.at = year + '-03-12 14:20'; L2.hash = lockHash('S06', year, 2, 2);
+  D.audit = [];
+  const o2 = ops.filter(o => !(o.col === 'locks' && o.id === L2.id)); o2.push({ col: 'locks', id: L2.id, obj: L2 });
+  const keep = D; D = emptyD(); /* putMany akan mengisi ulang & menulis ke Firestore */
+  putMany(o2);
+  audit('DEMO', 'Data demo dimuat (Jan–Sep terkunci, Okt–Des kosong)');
+}
+
+/* ---------- impor KPI dari Excel/CSV ---------- */
+const norm = s => String(s == null ? '' : s).trim().toLowerCase().replace(/\s+/g, ' ');
+function normAgg(s) { const x = norm(s); if (/^sum|jumlah|total/.test(x)) return 'Sum'; if (/^avg|average|rata/.test(x)) return 'Average'; if (/^min/.test(x)) return 'Min'; if (/^max/.test(x)) return 'Max'; return 'Last'; }
+function normBsc(s) { const x = norm(s); if (/fin/.test(x)) return 'Financial'; if (/cust/.test(x)) return 'Customer'; if (/proc/.test(x)) return 'Process'; if (/org/.test(x)) return 'Org.'; return s ? String(s).trim() : ''; }
+const cleanN = v => { const n = parseNum(v); return n == null || isNaN(n) ? null : n; };
+
+function parseKpiSheet(aoa) {
+  const out = { items: [], roles: [], srcNames: [], issues: [], rows: 0 };
+  let hdr = null; const byName = {}, roles = {}, srcSet = {};
+  for (let r = 0; r < aoa.length; r++) {
+    const row = aoa[r].map(norm);
+    if (row.includes('kpi') && row.some(c => c === 'uom')) {
+      const idx = k => row.findIndex(k);
+      const bsc = idx(c => c === 'bsc');
+      hdr = { name: row.indexOf('kpi'), uom: row.indexOf('uom'), sign: idx(c => c === 'kpi sign' || c === 'sign'), agg: idx(c => c === 'formula' || c === 'agregasi'), weight: idx(c => c === 'weight' || c === 'bobot'),
+        defn: idx(c => c.startsWith('definition') || c.startsWith('definisi')), src: idx(c => c === 'data source' || c === 'source'), base: idx(c => /^baseline\s*\d*$/.test(c) || c === 'baseline'), bank: idx(c => c === 'bankable' || c === 'target'), oly: idx(c => c === 'olympic'),
+        bsc, role: bsc > 0 ? bsc - 1 : -1 };
+      if (hdr.role >= 0 && row[hdr.role] === 'no') hdr.role = -1;
+      continue;
+    }
+    if (!hdr) continue;
+    const raw = aoa[r], name = String(raw[hdr.name] == null ? '' : raw[hdr.name]).trim();
+    if (!name || norm(name) === 'kpi' || /^total$/i.test(name)) continue;
+    out.rows++;
+    const g = i => (i >= 0 ? raw[i] : '');
+    const key = norm(name);
+    const sign = String(g(hdr.sign)).trim();
+    const it = { name, bsc: normBsc(g(hdr.bsc)), uom: String(g(hdr.uom) || '').trim() || '-', ruleType: sign === '-' ? 'down' : 'up', agg: normAgg(g(hdr.agg)), defn: String(g(hdr.defn) || '').trim(),
+      src: String(g(hdr.src) || '').trim(), base: cleanN(g(hdr.base)), bank: cleanN(g(hdr.bank)), oly: cleanN(g(hdr.oly)) };
+    if (byName[key]) {
+      const ex = byName[key];
+      if (ex.ruleType !== it.ruleType || ex.uom !== it.uom) out.issues.push('"' + name + '": sign/UoM berbeda antar baris, memakai yang pertama');
+      if (!ex.src && it.src) ex.src = it.src;
+    } else { byName[key] = it; out.items.push(it); }
+    if (it.src) srcSet[it.src] = 1;
+    const roleName = hdr.role >= 0 ? String(g(hdr.role) || '').trim() : '';
+    if (roleName) {
+      const rk = norm(roleName); roles[rk] = roles[rk] || { name: roleName, items: [] };
+      const w = cleanN(g(hdr.weight));
+      if (!roles[rk].items.some(x => norm(x.name) === key)) roles[rk].items.push({ name, w: w == null ? 0 : (w > 1 ? w / 100 : w) });
+    }
+  }
+  out.roles = Object.values(roles); out.srcNames = Object.keys(srcSet);
+  out.noSource = out.items.filter(i => !i.src).length;
+  return out;
+}
+function applyKpiImport(parsed) {
+  const ops = []; let nItems = 0, nRoles = 0, nSrc = 0, nSkip = 0;
+  const srcByName = {}; Object.values(D.sources).forEach(s => { srcByName[norm(s.name)] = s; });
+  parsed.srcNames.forEach(n => { if (!srcByName[norm(n)]) { const id = nextIdIn(srcByName, 'S', D.sources, ops, 'sources'); const o = { id, name: n, owner: '', active: true }; srcByName[norm(n)] = o; ops.push({ col: 'sources', id, obj: o }); nSrc++; } });
+  const itemByName = {}; Object.values(D.items).forEach(k => { itemByName[norm(k.name)] = k; });
+  const used = new Set(Object.keys(D.items));
+  const newId = () => { let max = 0; used.forEach(id => { const m = /^K(\d+)$/.exec(id); if (m) max = Math.max(max, +m[1]); }); const id = 'K' + String(max + 1).padStart(3, '0'); used.add(id); return id; };
+  parsed.items.forEach(i => {
+    if (itemByName[norm(i.name)]) { nSkip++; return; }
+    const id = newId(); const s = i.src ? srcByName[norm(i.src)] : null;
+    const o = { id, name: i.name, bsc: i.bsc, uom: i.uom, srcId: s ? s.id : null, defn: i.defn, agg: i.agg, rule: defaultRule(i.ruleType), target: { base: i.base, bank: i.bank, oly: i.oly, monthly: null, ytdMode: 'auto' }, evalMode: 'ytd', cap: null };
+    itemByName[norm(i.name)] = o; ops.push({ col: 'items', id, obj: o }); nItems++;
+  });
+  const roleByName = {}; Object.values(D.roles).forEach(r => { roleByName[norm(r.name)] = r; });
+  const rused = new Set(Object.keys(D.roles));
+  parsed.roles.forEach(r => {
+    let ex = roleByName[norm(r.name)]; let isNew = false;
+    if (!ex) { let max = 0; rused.forEach(id => { const m = /^R(\d+)$/.exec(id); if (m) max = Math.max(max, +m[1]); }); const id = 'R' + String(max + 1).padStart(3, '0'); rused.add(id); ex = { id, name: r.name, teamId: null, items: [] }; roleByName[norm(r.name)] = ex; isNew = true; nRoles++; }
+    else ex = JSON.parse(JSON.stringify(ex));
+    r.items.forEach(it => { const k = itemByName[norm(it.name)]; if (k && !ex.items.some(x => x.k === k.id)) ex.items.push({ k: k.id, w: it.w }); });
+    ops.push({ col: 'roles', id: ex.id, obj: ex });
+  });
+  putMany(ops);
+  audit('IMPOR', 'Impor KPI dari Excel: ' + nItems + ' item baru, ' + nSkip + ' sudah ada (dilewati), ' + nRoles + ' role baru, ' + nSrc + ' source baru');
+  return { nItems, nSkip, nRoles, nSrc };
+}
+function nextIdIn(map, prefix, col, ops, colName) {
+  let max = 0; Object.keys(col).forEach(id => { const m = /^[A-Z]+(\d+)$/.exec(id); if (m) max = Math.max(max, +m[1]); });
+  ops.filter(o => o.col === colName).forEach(o => { const m = /^[A-Z]+(\d+)$/.exec(o.id); if (m) max = Math.max(max, +m[1]); });
+  return prefix + String(max + 1).padStart(3, '0');
+}
+
+/* ---------- impor orang ---------- */
+function parsePeople(rows, autoRole) {
+  const out = { ok: [], bad: [], newRoles: [], newTeams: [] };
+  if (!rows.length) return out;
+  const h = rows[0].map(norm);
+  const ix = f => h.findIndex(f);
+  const c = { name: ix(x => x === 'nama' || x === 'name'), nik: ix(x => x === 'nik' || x === 'id' || x === 'npk'), role: ix(x => x === 'role' || x === 'jabatan' || x === 'posisi'), team: ix(x => x === 'tim' || x === 'team' || x === 'departemen' || x === 'dept'), boss: ix(x => x === 'atasan' || x === 'manager' || x === 'boss') };
+  if (c.name < 0) { out.error = 'Header harus punya kolom "Nama" (opsional: NIK, Role, Tim, Atasan).'; return out; }
+  const roleByName = {}; Object.values(D.roles).forEach(r => { roleByName[norm(r.name)] = r; });
+  const teamByName = {}; Object.values(D.teams).forEach(t => { teamByName[norm(t.name)] = t; });
+  rows.slice(1).forEach((r, i) => {
+    const g = k => (c[k] >= 0 ? String(r[c[k]] == null ? '' : r[c[k]]).trim() : '');
+    const name = g('name'); if (!name) return;
+    const p = { name, nik: g('nik'), roleName: g('role'), teamName: g('team'), bossName: g('boss'), line: i + 2, msgs: [] };
+    if (p.roleName && !roleByName[norm(p.roleName)]) { if (autoRole) { if (!out.newRoles.includes(p.roleName)) out.newRoles.push(p.roleName); p.msgs.push('role baru'); } else p.msgs.push('role tidak ditemukan'); }
+    if (p.teamName && !teamByName[norm(p.teamName)] && !out.newTeams.includes(p.teamName)) out.newTeams.push(p.teamName);
+    if (!p.roleName) p.msgs.push('tanpa role');
+    (p.msgs.includes('role tidak ditemukan') ? out.bad : out.ok).push(p);
+  });
+  return out;
+}
+function applyPeopleImport(parsed) {
+  const ops = []; let nP = 0;
+  const roleByName = {}; Object.values(D.roles).forEach(r => { roleByName[norm(r.name)] = r; });
+  const teamByName = {}; Object.values(D.teams).forEach(t => { teamByName[norm(t.name)] = t; });
+  const ids = { role: new Set(Object.keys(D.roles)), team: new Set(Object.keys(D.teams)), person: new Set(Object.keys(D.people)) };
+  const mk = (set, prefix) => { let max = 0; set.forEach(id => { const m = /^[A-Z]+(\d+)$/.exec(id); if (m) max = Math.max(max, +m[1]); }); const id = prefix + String(max + 1).padStart(3, '0'); set.add(id); return id; };
+  parsed.newTeams.forEach(n => { const id = mk(ids.team, 'T'); const t = { id, name: n }; teamByName[norm(n)] = t; ops.push({ col: 'teams', id, obj: t }); });
+  parsed.newRoles.forEach(n => { const id = mk(ids.role, 'R'); const r = { id, name: n, teamId: null, items: [] }; roleByName[norm(n)] = r; ops.push({ col: 'roles', id, obj: r }); });
+  const byNik = {}; Object.values(D.people).forEach(p => { if (p.nik) byNik[norm(p.nik)] = p; });
+  const created = [];
+  parsed.ok.forEach(p => {
+    const ex = p.nik ? byNik[norm(p.nik)] : null;
+    const id = ex ? ex.id : mk(ids.person, 'P');
+    const obj = Object.assign({ custom: null, active: true, bossId: null }, ex || {}, { id, nik: p.nik, name: p.name, roleId: p.roleName ? (roleByName[norm(p.roleName)] || {}).id || null : (ex ? ex.roleId : null), teamId: p.teamName ? (teamByName[norm(p.teamName)] || {}).id || null : (ex ? ex.teamId : null) });
+    created.push({ p, obj }); ops.push({ col: 'people', id, obj }); nP++;
+  });
+  created.forEach(c => { if (c.p.bossName) { const b = created.find(x => norm(x.p.name) === norm(c.p.bossName)) || { obj: Object.values(D.people).find(x => norm(x.name) === norm(c.p.bossName)) }; if (b && b.obj) c.obj.bossId = b.obj.id; } });
+  putMany(ops);
+  audit('IMPOR', 'Impor orang: ' + nP + ' orang, ' + parsed.newRoles.length + ' role baru, ' + parsed.newTeams.length + ' tim baru');
+  return nP;
+}
+
+/* ===== UI inti: helper, lapisan (drawer/modal), navigasi ===== */
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+const MLONG = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+const ACTORS = { admin: 'Admin', employee: 'Karyawan (lihat hasil sendiri)' };
+const PERM = { master: ['admin'], upload: ['admin'], lock: ['admin'], revise: ['admin'] };
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const $ = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+function fmt(n, d) {
+  if (n == null || (typeof n === 'number' && isNaN(n))) return '—';
+  const a = Math.abs(n); const dec = d != null ? d : (a >= 1000 ? 0 : 2);
+  return n.toLocaleString('id-ID', { minimumFractionDigits: 0, maximumFractionDigits: dec });
+}
+const pct = (x, d) => x == null ? '—' : (x * 100).toLocaleString('id-ID', { minimumFractionDigits: d == null ? 1 : d, maximumFractionDigits: d == null ? 1 : d }) + '%';
+const num = v => { const n = parseNum(v); return n == null || isNaN(n) ? null : n; };
+const tone = a => a == null ? '' : a >= 1 ? 'good' : a >= 0.9 ? 'mid' : 'bad';
+const ico = n => ({
+  home: '<path d="M3 11l9-8 9 8M5 10v10h14V10"/>', chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M17 4.5a3.5 3.5 0 010 7M21.5 20c-.3-2.4-1.6-4-3.5-4.8"/>',
+  role: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h6M7 13h10M7 17h4"/>', kpi: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8"/>',
+  upload: '<path d="M12 16V4m0 0l-4 4m4-4l4 4M4 16v4h16v-4"/>', check: '<path d="M4 12l5 5L20 6"/>', gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>',
+  log: '<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>', plus: '<path d="M12 5v14M5 12h14"/>', search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
+  x: '<path d="M6 6l12 12M18 6L6 18"/>', down: '<path d="M12 4v12m0 0l-4-4m4 4l4-4M4 20h16"/>', copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 00-2-2H6a2 2 0 00-2 2v8a2 2 0 002 2h2"/>', trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>'
+}[n] || '');
+const svg = n => '<svg viewBox="0 0 24 24" aria-hidden="true">' + ico(n) + '</svg>';
+
+const ui = { view: 'beranda', month: null, actor: 'admin', layers: [], q: {}, f: {}, sel: {}, dr: null, paste: '', reconPaste: '', recon: {}, reviseReason: '', srcSel: null, srcMonth: null, personSel: null, roleSel: null, setTab: 'umum', flash: null, importPrev: null };
+const can = a => PERM[a].includes(ui.actor);
+const needTxt = a => 'Butuh mode: ' + PERM[a].map(x => ACTORS[x]).join(' / ');
+STORE.actor = () => ACTORS[ui.actor];
+
+function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 2800); }
+function btn(label, act, o) {
+  o = o || {}; const dis = o.perm && !can(o.perm);
+  return '<button class="btn ' + (o.cls || '') + '" data-act="' + act + '" ' + (o.attrs || '') + (dis ? ' disabled title="' + esc(needTxt(o.perm)) + '"' : (o.title ? ' title="' + esc(o.title) + '"' : '')) + '>' + (o.icon ? svg(o.icon) : '') + label + '</button>';
+}
+function field(label, inner, hint, extra) { return '<div class="field" ' + (extra || '') + '>' + (label ? '<label>' + label + '</label>' : '') + inner + (hint ? '<div class="hint">' + hint + '</div>' : '') + '</div>'; }
+function selectOpts(list, cur, blank) { return (blank != null ? '<option value="">' + esc(blank) + '</option>' : '') + list.map(o => '<option value="' + esc(o[0]) + '"' + (String(o[0]) === String(cur == null ? '' : cur) ? ' selected' : '') + '>' + esc(o[1]) + '</option>').join(''); }
+function spark(arr) {
+  const w = 84, h = 22, n = arr.length; if (!n) return '';
+  const X = i => 2 + i * (w - 4) / Math.max(n - 1, 1), Y = v => h - 2 - Math.min(v, 1.2) / 1.2 * (h - 4);
+  let d = '', pen = false;
+  arr.forEach((v, i) => { if (v == null) { pen = false; return; } d += (pen ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1); pen = true; });
+  return '<svg class="spark" viewBox="0 0 ' + w + ' ' + h + '"><line class="g" x1="0" x2="' + w + '" y1="' + Y(1).toFixed(1) + '" y2="' + Y(1).toFixed(1) + '"/><path class="l" d="' + d + '"/></svg>';
+}
+function copyText(txt, label) {
+  const ok = () => toast((label || 'Teks') + ' disalin');
+  const fail = () => openManual('Salin manual', txt);
+  try { navigator.clipboard.writeText(txt).then(ok, fail); } catch (e) { fail(); }
+}
+function openManual(title, text) { pushLayer({ kind: 'modal', big: true, title, body: () => '<p class="hint">Pratinjau ini tidak mengizinkan unduh/clipboard. Salin teks di bawah (Ctrl+A, Ctrl+C).</p><textarea readonly class="textarea" id="manualTxt" rows="12" style="font-family:var(--mono);font-size:12px">' + esc(text) + '</textarea>', foot: () => btn('Tutup', 'closeLayer', { cls: 'primary' }), after: () => { const t = $('#manualTxt'); if (t) { t.focus(); t.select(); } } }); }
+/* simpan file: unduh langsung; di pratinjau Claude lewat izin 'downloads'; terakhir: salin manual */
+async function dlSave(name, data) {
+  try { const dl = window.claude && window.claude.use ? await window.claude.use('downloads') : null; if (!dl) return false; await dl.save({ filename: name, data }); toast(name + ' disimpan'); return true; }
+  catch (e) { return !!(e && e.code === 'declined'); }
+}
+function saveText(name, text, mime) {
+  if (IN_FRAME) { dlSave(name, text).then(ok => { if (!ok) openManual(name, text); }); return; }
+  try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: mime || 'text/plain' })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); toast(name + ' diunduh'); } catch (e) { openManual(name, text); }
+}
+function saveSheet(name, aoaBySheet) {
+  const fallback = () => openManual(name.replace(/\.xlsx$/, '') + ' (TSV)', Object.keys(aoaBySheet).map(s => '# ' + s + '\n' + aoaBySheet[s].map(r => r.join('\t')).join('\n')).join('\n\n'));
+  if (typeof XLSX === 'undefined') return fallback();
+  try {
+    const wb = XLSX.utils.book_new();
+    Object.keys(aoaBySheet).forEach(s => {
+      const aoa = aoaBySheet[s], ws = XLSX.utils.aoa_to_sheet(aoa), w = [];
+      aoa.forEach(r => r.forEach((v, i) => { w[i] = Math.max(w[i] || 8, Math.min(60, String(v == null ? '' : v).length + 2)); }));
+      ws['!cols'] = w.map(x => ({ wch: x })); XLSX.utils.book_append_sheet(wb, ws, s.replace(/[\[\]:*?\/\\]/g, ' ').slice(0, 31));
+    });
+    if (IN_FRAME) { const arr = XLSX.write(wb, { bookType: 'xlsx', type: 'array' }); dlSave(name, arr).then(ok => { if (!ok) fallback(); }); return; }
+    XLSX.writeFile(wb, name); toast(name + ' diunduh');
+  } catch (e) { fallback(); }
+}
+
+/* ---------- lapisan: drawer / modal / konfirmasi ---------- */
+function pushLayer(l) { ui.layers.push(l); renderLayers(); }
+function closeLayer() { const l = ui.layers.pop(); if (l && l.onClose) l.onClose(); renderLayers(); }
+function renderLayers() {
+  const root = $('#layer'); const keep = root.querySelector('.drawer .db'); const st = keep ? keep.scrollTop : 0;
+  root.innerHTML = ui.layers.map((l, i) => {
+    const sc = '<div class="scrim" data-act="closeLayer" style="z-index:' + (50 + i * 10) + '"></div>';
+    if (l.kind === 'drawer') return sc + '<aside class="drawer ' + (l.wide ? 'wide' : '') + '" style="z-index:' + (51 + i * 10) + '" role="dialog" aria-label="' + esc(l.title) + '"><div class="dh"><div><h2>' + esc(l.title) + '</h2>' + (l.sub ? '<div class="sub">' + l.sub + '</div>' : '') + '</div><button class="btn quiet sm x" data-act="closeLayer" aria-label="Tutup">' + svg('x') + '</button></div><div class="db">' + l.body() + '</div><div class="df">' + (l.foot ? l.foot() : '') + '</div></aside>';
+    return sc + '<div class="modal ' + (l.big ? 'big' : '') + '" style="z-index:' + (61 + i * 10) + '" role="dialog" aria-label="' + esc(l.title) + '"><div class="mh"><h2>' + esc(l.title) + '</h2></div><div class="mb">' + l.body() + '</div><div class="mf">' + (l.foot ? l.foot() : '') + '</div></div>';
+  }).join('');
+  const nb = root.querySelector('.drawer:last-of-type .db'); if (nb && st) nb.scrollTop = st;
+  const top = ui.layers[ui.layers.length - 1]; if (top && top.after) top.after();
+}
+function confirmBox(title, msg, yesLabel, onYes, danger) {
+  pushLayer({ kind: 'modal', title, body: () => '<p style="margin:4px 0 0;color:var(--ink2)">' + msg + '</p>', foot: () => btn('Batal', 'closeLayer') + '<button class="btn primary ' + (danger ? '' : '') + '" data-act="confirmYes">' + esc(yesLabel) + '</button>', onYes });
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && ui.layers.length) closeLayer(); });
+
+/* ---------- navigasi & bar ---------- */
+const NAV = [
+  ['Penilaian', [['beranda', 'Beranda', 'home'], ['hasil', 'Hasil KPI', 'chart'], ['recon', 'Rekonsiliasi', 'check']]],
+  ['Data bulanan', [['upload', 'Source & Upload', 'upload']]],
+  ['Master', [['orang', 'Orang', 'users'], ['role', 'Role & Mapping', 'role'], ['item', 'Item KPI', 'kpi']]],
+  ['Sistem', [['setting', 'Pengaturan', 'gear'], ['audit', 'Audit Log', 'log']]]
+];
+function renderNav() {
+  const pending = 0, NV = ui.actor === 'employee' ? [['Penilaian', [['hasil', 'Hasil Saya', 'chart']]]] : NAV;
+  $('#nav').innerHTML = '<div class="brand"><i>K</i>KPI Gateway</div>' + NV.map(g => '<div class="ngroup">' + g[0] + '</div>' + g[1].map(n => '<a data-act="nav" data-v="' + n[0] + '" class="' + (ui.view === n[0] ? 'on' : '') + '">' + svg(n[2]) + n[1] + (n[0] === 'upload' && pending ? '<span class="cnt">' + pending + '</span>' : '') + '</a>').join('')).join('') +
+    '';
+}
+function renderBar() {
+  const c = getCfg(), labs = { on: 'Online · tersinkron', wait: 'Menyambung…', err: 'Offline · gagal tersambung', off: 'Offline · data di perangkat ini' };
+  const st = STORE.state in labs ? STORE.state : 'off', th = ui.theme || 'auto';
+  $('#bar').innerHTML = '<label>Periode <select data-bind="month">' + MLONG.map((n, i) => '<option value="' + (i + 1) + '"' + (ui.month === i + 1 ? ' selected' : '') + '>YTD s/d ' + n + ' ' + c.year + '</option>').join('') + '</select></label><div class="sp"></div>' +
+    (ui.actor === 'employee' ? '<label>Lihat sebagai <select data-bind="asPerson">' + selectOpts(sortBy(peopleActive(), p => p.name).map(p => [p.id, p.name]), ui.asPerson) + '</select></label>' : '') + '<label>Mode <select data-bind="actor">' + Object.keys(ACTORS).map(k => '<option value="' + k + '"' + (ui.actor === k ? ' selected' : '') + '>' + ACTORS[k] + '</option>').join('') + '</select></label>' +
+    '<div class="seg" role="group" aria-label="Tema">' + [['auto', 'Otomatis'], ['light', 'Terang'], ['dark', 'Gelap']].map(x => '<button data-act="theme" data-t="' + x[0] + '" class="' + (th === x[0] ? 'on' : '') + '" style="padding:4px 10px;font-size:12px">' + x[1] + '</button>').join('') + '</div>' +
+    '<span class="sync ' + st + '" title="' + esc(STORE.msg || labs[st]) + '"><i></i>' + labs[st] + (st === 'err' ? ': ' + esc(errHint(STORE.msg)) : '') + '</span>';
+}
+function applyTheme(th) {
+  ui.theme = th; const r = document.documentElement;
+  if (th === 'light' || th === 'dark') r.setAttribute('data-theme', th); else r.removeAttribute('data-theme');
+  try { if (th === 'auto') localStorage.removeItem('kpi-theme'); else localStorage.setItem('kpi-theme', th); } catch (e) {}
+}
+function pageHead(title, sub, acts) { return '<div class="pagehead"><div><h1>' + title + '</h1>' + (sub ? '<p class="sub">' + sub + '</p>' : '') + '</div>' + (acts ? '<div class="acts">' + acts + '</div>' : '') + '</div>'; }
+
+function errHint(m) {
+  m = String(m || '');
+  if (/permission-denied|insufficient/i.test(m)) return 'aturan Firestore belum mengizinkan koleksi kpi_ (publish rules)';
+  if (/admin-restricted|operation-not-allowed|Login anonim/i.test(m)) return 'login Anonymous belum aktif di Firebase Authentication';
+  if (/unavailable|network|koneksi/i.test(m)) return 'tidak ada koneksi';
+  if (/failed-precondition|index/i.test(m)) return 'Firestore belum siap (cek database sudah dibuat)';
+  return m.slice(0, 60);
+}
+
+/* ===== Halaman 1: Beranda, Hasil, Orang, mapping & picker ===== */
+const A = {}, B = {}, LV = {};
+const activeItems = () => Object.values(D.items).filter(k => !k.archived);
+const sortBy = (arr, f) => arr.slice().sort((a, b) => String(f(a)).localeCompare(String(f(b)), 'id', { numeric: true }));
+const nameOf = (col, id, d) => (D[col][id] ? D[col][id].name : (d || '—'));
+const peopleActive = () => Object.values(D.people).filter(p => p.active !== false);
+const lockSt = (sid, m) => { const l = D.locks[lKey(sid, getCfg().year, m)]; return l ? l.status : 'empty'; };
+const stBadge = s => ({ locked: '<span class="badge ok dot">Terkunci</span>', submitted: '<span class="badge warn dot">Draft</span>', draft: '<span class="badge dot">Draft</span>', empty: '<span class="badge">Belum diupload</span>' }[s]);
+const usedBy = kid => Object.values(D.roles).filter(r => r.items.some(i => i.k === kid)).length + Object.values(D.people).filter(p => p.custom && p.custom.some(i => i.k === kid)).length;
+const skeleton = () => '<div class="card"><div class="skel" style="width:40%"></div><div class="skel"></div><div class="skel" style="width:80%"></div></div>';
+
+/* ---------- BERANDA ---------- */
+function vBeranda() {
+  const c = getCfg(), m = ui.month, year = c.year;
+  if (!STORE.loaded) return pageHead('Beranda', 'Memuat data…') + skeleton();
+  const items = activeItems(), people = peopleActive();
+  if (!items.length && !people.length && !Object.keys(D.roles).length) {
+    return pageHead('Selamat datang', 'Sistem ini menyiapkan data KPI dari sumbernya sebelum diinput ke sistem KPI resmi. Mulai dari salah satu cara di bawah.') +
+      '<div class="onb"><div class="opt"><h2>Impor dari Excel KPI</h2><p>Baca file KPI Anda (sheet baseline) menjadi item KPI, role, bobot, dan source secara otomatis.</p>' + btn('Pilih file Excel', 'importKpiOpen', { cls: 'primary', icon: 'upload', perm: 'master' }) + '</div>' +
+      '<div class="opt"><h2>Muat data demo</h2><p>17 KPI, 3 role, 4 orang, dan data Jan–Sep dari Excel dummy, untuk mencoba alur lengkap.</p>' + btn('Muat data demo', 'loadDemoGo', { perm: 'master' }) + '</div>' +
+      '<div class="opt"><h2>Mulai dari kosong</h2><p>Tambah item KPI, role, dan orang satu per satu.</p>' + btn('Tambah item KPI', 'newKpi', { perm: 'master', icon: 'plus' }) + '</div></div>' +
+      (can('master') ? '' : '<p class="hint" style="margin-top:12px">Ganti Mode di bar atas ke Admin KPI untuk mengubah master.</p>');
+  }
+  const sources = Object.values(D.sources).filter(s => s.active !== false && items.some(k => k.srcId === s.id));
+  const sc = people.map(p => ({ p, s: scorePerson(D, p, m, c) }));
+  const done = sc.filter(x => x.s.complete).length;
+  const srcDone = sources.filter(s => lockSt(s.id, m) === 'locked').length;
+  const pend = sources.filter(s => { const g = srcStage(s.id, m).stage; return g === 'draft' || g === 'submitted'; }).length;
+  const noSrc = items.filter(k => !k.srcId).length;
+  let h = pageHead('Beranda · ' + MLONG[m - 1] + ' ' + year, 'Ringkasan kelengkapan data dan hal yang perlu ditindaklanjuti.');
+  h += '<div class="stats"><div class="stat"><b>' + srcDone + '<span style="font-size:16px;font-weight:400"> / ' + sources.length + '</span></b><span>Source terkunci bulan ini</span><div class="bar"><i style="width:' + (sources.length ? srcDone / sources.length * 100 : 0) + '%"></i></div></div>' +
+    '<div class="stat"><b>' + done + '<span style="font-size:16px;font-weight:400"> / ' + people.length + '</span></b><span>Orang dengan data lengkap</span><div class="bar"><i style="width:' + (people.length ? done / people.length * 100 : 0) + '%"></i></div></div>' +
+    '<div class="stat"><b>' + pend + '</b><span>Draft belum dikunci</span></div>' +
+    '<div class="stat"><b class="' + (noSrc ? 'mid' : '') + '">' + noSrc + '</b><span>KPI belum punya source</span></div></div>';
+  const todos = [];
+  sources.forEach(s => { const st = lockSt(s.id, m); if (st !== 'locked') todos.push('<div class="todo"><div class="t"><b>' + esc(s.name) + '</b><div class="hint">' + esc(s.owner || 'PIC belum diisi') + '</div></div>' + stBadge(st) + btn(st === 'locked' ? 'Buka' : 'Isi / kunci', 'openSrc', { cls: 'sm', attrs: 'data-id="' + s.id + '" data-m="' + m + '"' }) + '</div>'); });
+  if (noSrc) todos.push('<div class="todo"><div class="t"><b>' + noSrc + ' item KPI belum punya source</b><div class="hint">Tanpa source, datanya tidak bisa diupload dan tidak masuk skor.</div></div>' + btn('Lihat', 'goItemNoSrc', { cls: 'sm' }) + '</div>');
+  Object.values(D.roles).forEach(r => { const t = r.items.reduce((s, i) => s + i.w, 0); if (r.items.length && Math.abs(t - 1) > 0.0005) todos.push('<div class="todo"><div class="t"><b>Bobot role ' + esc(r.name) + ' = ' + pct(t, 1) + '</b><div class="hint">Total bobot sebaiknya 100%.</div></div>' + btn('Perbaiki', 'openRole', { cls: 'sm', attrs: 'data-id="' + r.id + '"' }) + '</div>'); });
+  const noRole = people.filter(p => !p.roleId || !D.roles[p.roleId]).length;
+  if (noRole) todos.push('<div class="todo"><div class="t"><b>' + noRole + ' orang belum punya role</b></div>' + btn('Lihat', 'goView', { cls: 'sm', attrs: 'data-v="orang"' }) + '</div>');
+  h += '<div class="card"><div class="chead"><h2>Perlu tindakan</h2></div>' + (todos.length ? todos.join('') : '<p class="hint" style="margin:0">Semuanya beres untuk bulan ini.</p>') + '</div>';
+  h += '<div class="card"><div class="chead"><h2>Kelengkapan data per source</h2><span class="hint">Klik sel untuk membuka</span></div><div class="scroll"><table class="matrix"><thead><tr><th></th>' + MONTHS.map((n, i) => '<th class="' + (i + 1 === m ? 'cur' : '') + '">' + n + '</th>').join('') + '</tr></thead><tbody>' +
+    sources.map(s => '<tr><td class="s">' + esc(s.name) + '</td>' + MONTHS.map((n, i) => { const st = lockSt(s.id, i + 1); return '<td><button class="m ' + (st === 'empty' ? 'none' : st) + '" data-act="openSrc" data-id="' + s.id + '" data-m="' + (i + 1) + '" title="' + esc(s.name + ' · ' + n) + '">' + (st === 'locked' ? '✓' : st === 'submitted' ? 'cek' : st === 'draft' ? '…' : '') + '</button></td>'; }).join('') + '</tr>').join('') + '</tbody></table></div></div>';
+  return h;
+}
+
+/* ---------- HASIL ---------- */
+function vHasil() {
+  if (!STORE.loaded) return pageHead('Hasil KPI') + skeleton();
+  if (ui.personSel && D.people[ui.personSel]) return vPersonDetail(D.people[ui.personSel]);
+  const c = getCfg(), m = ui.month; const f = ui.f.hasil || (ui.f.hasil = { q: '', team: '', role: '', sort: 'nama' });
+  let rows = peopleActive().map(p => ({ p, s: scorePerson(D, p, m, c) }));
+  const q = norm(f.q); if (q) rows = rows.filter(x => norm(x.p.name + ' ' + (x.p.nik || '')).includes(q));
+  if (f.team) rows = rows.filter(x => x.p.teamId === f.team); if (f.role) rows = rows.filter(x => x.p.roleId === f.role);
+  rows.sort((a, b) => f.sort === 'tinggi' ? (b.s.running || -1) - (a.s.running || -1) : f.sort === 'rendah' ? (a.s.running == null ? 9 : a.s.running) - (b.s.running == null ? 9 : b.s.running) : a.p.name.localeCompare(b.p.name, 'id'));
+  let h = pageHead('Hasil KPI', 'Skor YTD s/d ' + MLONG[m - 1] + ' ' + c.year + '. Hanya data berstatus terkunci yang dihitung.', btn('Ekspor Excel', 'exportHasil', { icon: 'down' }));
+  h += '<div class="card"><div class="row" style="margin-bottom:12px"><div class="search">' + svg('search') + '<input class="input" placeholder="Cari nama atau NIK" value="' + esc(f.q) + '" data-live="fhasil"></div>' +
+    '<div class="field"><select class="select" data-bind="fhasilTeam"><option value="">Semua tim</option>' + selectOpts(sortBy(Object.values(D.teams), t => t.name).map(t => [t.id, t.name]), f.team) + '</select></div>' +
+    '<div class="field"><select class="select" data-bind="fhasilRole"><option value="">Semua role</option>' + selectOpts(sortBy(Object.values(D.roles), r => r.name).map(r => [r.id, r.name]), f.role) + '</select></div>' +
+    '<div class="field"><select class="select" data-bind="fhasilSort">' + selectOpts([['nama', 'Urut nama'], ['tinggi', 'Skor tertinggi'], ['rendah', 'Skor terendah']], f.sort) + '</select></div></div>';
+  if (!rows.length) return h + '<div class="empty"><h2>Belum ada orang</h2><p>Tambahkan orang di menu Orang agar skornya muncul di sini.</p></div></div>';
+  h += '<div class="scroll"><table class="tbl hov"><thead><tr><th>Nama</th><th>Role</th><th>Tim</th><th class="r">Skor</th><th>Predikat</th><th>Data</th></tr></thead><tbody>' +
+    rows.map(x => '<tr data-act="openPerson" data-id="' + x.p.id + '"><td><b style="font-weight:500">' + esc(x.p.name) + '</b><div class="hint">' + esc(x.p.nik || '') + '</div></td><td>' + esc(nameOf('roles', x.p.roleId)) + (x.p.custom ? ' <span class="pill">KPI khusus</span>' : '') + '</td><td>' + esc(nameOf('teams', x.p.teamId)) + '</td>' +
+      '<td class="num ' + tone(x.s.running) + '"><b>' + pct(x.s.running) + '</b></td><td>' + esc(gradeOf(c, x.s.running)) + '</td><td>' + (x.s.rows.length === 0 ? '<span class="badge warn">Belum ada KPI</span>' : x.s.complete ? '<span class="badge ok dot">Lengkap</span>' : '<span class="badge warn dot">' + x.s.missing + ' KPI menunggu</span>') + '</td></tr>').join('') + '</tbody></table></div></div>';
+  return h;
+}
+function statementText(p, m, sc, c) {
+  const lines = sc.rows.map((r, i) => (i + 1) + '. ' + r.kpi.name + ' | bobot ' + +(r.w * 100).toFixed(2) + '% | actual ' + (r.ytd ? fmt(r.ytd.a, 2) : '-') + ' | target ' + (r.ytd && r.ytd.t != null ? fmt(r.ytd.t, 2) : '-') + ' | ach ' + (r.ytd ? pct(r.ytd.ach) : '-'));
+  const code = 'STMT-' + p.id + '-' + pad2(m) + '-' + fnv(sc.rows.map(r => r.k + ':' + (r.ytd ? r.ytd.a.toFixed(4) + ':' + (r.ytd.t == null ? 'x' : r.ytd.t.toFixed(4)) : 'x')).join('|'));
+  return { code, text: 'KPI STATEMENT · ' + p.name + (p.nik ? ' (' + p.nik + ')' : '') + '\nRole: ' + nameOf('roles', p.roleId) + ' · Tim: ' + nameOf('teams', p.teamId) + '\nPeriode: YTD s/d ' + MLONG[m - 1] + ' ' + c.year + '\nStatus: ' + (sc.complete ? 'FINAL (semua KPI terkunci)' : 'DRAFT (' + sc.missing + ' KPI belum terkunci)') + '\nKode verifikasi: ' + code + '\n\n' + lines.join('\n') + '\n\nSkor: ' + pct(sc.running) + (gradeOf(c, sc.running) ? ' · ' + gradeOf(c, sc.running) : '') };
+}
+function vPersonDetail(p) {
+  const c = getCfg(), m = ui.month, sc = scorePerson(D, p, m, c), st = statementText(p, m, sc, c);
+  const EMP = ui.actor === 'employee';
+  let h = (EMP ? '' : '<div style="margin-bottom:10px">' + btn('← Semua orang', 'backHasil', { cls: 'quiet sm' }) + '</div>') +
+    '<div class="pagehead"><div><h1>' + esc(p.name) + '</h1><p class="sub">' + esc(nameOf('roles', p.roleId)) + ' · ' + esc(nameOf('teams', p.teamId)) + (p.nik ? ' · ' + esc(p.nik) : '') + '</p></div>' + (EMP ? '' : '<div class="acts">' + btn('Ubah orang', 'editPerson', { attrs: 'data-id="' + p.id + '"', perm: 'master' }) + btn('Rekonsiliasi', 'goRecon', { attrs: 'data-id="' + p.id + '"' }) + '</div>') + '</div>' + (EMP ? '<p class="hint" style="margin:-8px 0 14px">Angka diinput dan dikunci oleh Admin. Halaman ini hanya untuk dilihat.</p>' : '') +
+    '<div class="card"><div class="row" style="align-items:center;gap:22px"><div><div class="score ' + tone(sc.running) + '">' + pct(sc.running) + '</div><div class="hint" style="margin-top:6px">' + esc(gradeOf(c, sc.running)) + '</div></div><div>' + (sc.complete ? '<span class="badge ok dot">Final: semua KPI terkunci</span>' : '<span class="badge warn dot">Draft: ' + sc.missing + ' KPI belum terkunci bulan ini</span>') +
+    '<div class="hint" style="margin-top:6px">Skor dihitung dari bobot terisi (' + pct(sc.wTotal ? sc.wFilled / sc.wTotal : 0, 0) + ' dari total bobot ' + pct(sc.wTotal, 0) + ').' + (sc.noSource ? ' ' + sc.noSource + ' KPI belum punya source.' : '') + '</div></div></div></div>';
+  if (!sc.rows.length) return h + '<div class="card empty"><h2>Role ini belum punya KPI</h2><p>Atur di menu Role & Mapping.</p></div>';
+  h += '<div class="card"><div class="scroll"><table class="tbl"><thead><tr><th>KPI</th><th class="r">Bobot</th><th>Aturan</th><th class="r">Actual YTD</th><th class="r">Target YTD</th><th class="r">Capaian</th><th class="r">Skor</th><th>Tren</th><th>Data</th></tr></thead><tbody>' +
+    sc.rows.map(r => { const k = r.kpi, y = r.ytd, full = y && y.months.includes(m);
+      return '<tr><td><b style="font-weight:500">' + esc(k.name) + '</b><div class="hint">' + esc(nameOf('sources', k.srcId, 'Tanpa source')) + ' · ' + esc(k.agg) + (k.uom ? ' · ' + esc(k.uom) : '') + '</div></td><td class="num">' + +(r.w * 100).toFixed(2) + '%</td><td class="sm">' + esc(ruleText(k)) + '</td><td class="num">' + fmt(y && y.a) + '</td><td class="num">' + fmt(y && y.t) + '</td><td class="num ' + tone(y && y.ach) + '"><b>' + pct(y && y.ach) + '</b></td><td class="num">' + (r.score != null ? pct(r.score) : '—') + '</td><td>' + spark(monthlyAch(D, k, c.year, m, c)) + '</td>' +
+        '<td>' + (full ? '<span class="badge ok">Terkunci</span>' : y ? '<span class="badge warn">s/d ' + MONTHS[y.last - 1] + '</span>' : '<span class="badge">Belum ada</span>') + '</td></tr>'; }).join('') +
+    '</tbody><tfoot><tr><td>Total</td><td class="num">' + pct(sc.wTotal, 0) + '</td><td colspan="5"></td><td class="num">' + pct(sc.sum) + '</td><td></td></tr></tfoot></table></div></div>';
+  h += '<div class="card"><div class="chead"><h2>KPI Statement</h2><div class="acts">' + btn('Salin', 'copyStatement', { icon: 'copy', cls: 'sm', attrs: 'data-id="' + p.id + '"' }) + (IN_FRAME ? '' : btn('Cetak', 'printPage', { cls: 'sm' })) + '</div></div><p class="hint" style="margin:0 0 10px">Acuan resmi untuk diinput ke sistem KPI. Kode verifikasi berubah jika satu angka saja berubah.</p><pre class="pre">' + esc(st.text) + '</pre></div>';
+  return h;
+}
+
+/* ---------- ORANG ---------- */
+function vOrang() {
+  if (!STORE.loaded) return pageHead('Orang') + skeleton();
+  const f = ui.f.orang || (ui.f.orang = { q: '', team: '', role: '' });
+  let rows = Object.values(D.people);
+  const q = norm(f.q); if (q) rows = rows.filter(p => norm(p.name + ' ' + (p.nik || '')).includes(q));
+  if (f.team) rows = rows.filter(p => p.teamId === f.team); if (f.role) rows = rows.filter(p => p.roleId === f.role);
+  rows = sortBy(rows, p => p.name);
+  let h = pageHead('Orang', 'Siapa saja yang dinilai, role-nya, dan KPI yang berlaku untuknya.', btn('Impor orang', 'importPeopleOpen', { perm: 'master', icon: 'upload' }) + btn('Tambah orang', 'newPerson', { cls: 'primary', perm: 'master', icon: 'plus' }));
+  h += '<div class="card"><div class="row" style="margin-bottom:12px"><div class="search">' + svg('search') + '<input class="input" placeholder="Cari nama atau NIK" value="' + esc(f.q) + '" data-live="forang"></div>' +
+    '<div class="field"><select class="select" data-bind="forangTeam"><option value="">Semua tim</option>' + selectOpts(sortBy(Object.values(D.teams), t => t.name).map(t => [t.id, t.name]), f.team) + '</select></div>' +
+    '<div class="field"><select class="select" data-bind="forangRole"><option value="">Semua role</option>' + selectOpts(sortBy(Object.values(D.roles), r => r.name).map(r => [r.id, r.name]), f.role) + '</select></div><span class="hint" style="margin-left:auto">' + rows.length + ' orang</span></div>';
+  if (!rows.length) return h + '<div class="empty"><h2>' + (Object.keys(D.people).length ? 'Tidak ada yang cocok' : 'Belum ada orang') + '</h2><p>Tambah satu per satu atau impor dari Excel (kolom Nama, NIK, Role, Tim, Atasan).</p></div></div>';
+  h += '<div class="scroll"><table class="tbl hov"><thead><tr><th>Nama</th><th>NIK</th><th>Role</th><th>Tim</th><th>Atasan</th><th>KPI</th><th></th></tr></thead><tbody>' +
+    rows.map(p => { const n = personItems(D, p).length; return '<tr data-act="editPerson" data-id="' + p.id + '"><td><b style="font-weight:500">' + esc(p.name) + '</b></td><td class="mono sm">' + esc(p.nik || '') + '</td><td>' + (D.roles[p.roleId] ? esc(D.roles[p.roleId].name) : '<span class="badge warn">Belum ada role</span>') + '</td><td>' + esc(nameOf('teams', p.teamId, '')) + '</td><td>' + esc(p.bossId ? nameOf('people', p.bossId, '') : '') + '</td><td>' + n + ' KPI' + (p.custom ? ' <span class="pill">khusus</span>' : '') + '</td><td>' + (p.active === false ? '<span class="badge">Nonaktif</span>' : '') + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
+  return h;
+}
+function newPersonDraft() { return { id: null, nik: '', name: '', roleId: '', teamId: '', bossId: '', active: true, custom: null }; }
+function personBody() {
+  const p = ui.dr; const roles = sortBy(Object.values(D.roles), r => r.name).map(r => [r.id, r.name]);
+  const others = sortBy(Object.values(D.people).filter(x => x.id !== p.id), x => x.name).map(x => [x.id, x.name]);
+  const role = D.roles[p.roleId];
+  return '<div class="sec"><h3>Data orang</h3><div class="box"><div class="grid g2">' +
+    field('Nama *', '<input class="input" data-dr="name" value="' + esc(p.name) + '" placeholder="Nama lengkap">') + field('NIK / ID', '<input class="input" data-dr="nik" value="' + esc(p.nik) + '">') +
+    field('Role', '<select class="select" data-dr="roleId" data-re="1">' + selectOpts(roles, p.roleId, 'Pilih role…') + '</select>') + field('Tim', '<select class="select" data-dr="teamId">' + selectOpts(sortBy(Object.values(D.teams), t => t.name).map(t => [t.id, t.name]), p.teamId, 'Pilih tim…') + '</select>') +
+    field('Atasan', '<select class="select" data-dr="bossId">' + selectOpts(others, p.bossId, 'Tidak ada') + '</select>') + '<label class="chk" style="align-self:end;padding-bottom:8px"><input type="checkbox" data-dr="active" data-t="bool"' + (p.active !== false ? ' checked' : '') + '> Aktif dinilai</label></div></div></div>' +
+    '<div class="sec"><h3>KPI untuk orang ini</h3><div class="box"><div class="seg" role="group"><button data-act="personMode" data-m="role" class="' + (!p.custom ? 'on' : '') + '">Ikuti role</button><button data-act="personMode" data-m="custom" class="' + (p.custom ? 'on' : '') + '">Sesuaikan khusus</button></div>' +
+    (p.custom ? mapEditor('person', p.custom) + '<p class="hint" style="margin:0">Daftar khusus menggantikan daftar role untuk orang ini saja.</p>' : (role ? '<div>' + role.items.map(i => '<span class="pill">' + esc(nameOf('items', i.k)) + ' · ' + +(i.w * 100).toFixed(1) + '%</span>').join('') + (role.items.length ? '' : '<span class="hint">Role ini belum punya KPI.</span>') + '</div>' : '<p class="hint" style="margin:0">Pilih role untuk melihat KPI-nya.</p>')) + '</div></div>';
+}
+function openPersonEditor(id) {
+  ui.dr = id ? JSON.parse(JSON.stringify(D.people[id])) : newPersonDraft();
+  const isNew = !id;
+  pushLayer({ kind: 'drawer', wide: true, title: isNew ? 'Tambah orang' : 'Ubah orang', sub: isNew ? '' : esc(ui.dr.name), body: personBody,
+    foot: () => (isNew ? '' : btn('Hapus', 'delPerson', { cls: 'quiet danger', icon: 'trash', perm: 'master' })) + '<span class="sp"></span>' + btn('Batal', 'closeLayer') + btn('Simpan', 'savePerson', { cls: 'primary', perm: 'master' }) });
+}
+
+/* ---------- editor mapping KPI (dipakai di Role & Orang) ---------- */
+function mapItems(key) { return key === 'role' ? (D.roles[ui.roleSel] ? D.roles[ui.roleSel].items : []) : (ui.dr.custom || []); }
+function setMapItems(key, list, what) {
+  if (key === 'role') { const r = D.roles[ui.roleSel]; put('roles', r.id, Object.assign({}, r, { items: list })); if (what) audit('MAPPING', r.name + ': ' + what); }
+  else { ui.dr.custom = list; renderLayers(); }
+}
+function mapEditor(key, items) {
+  const tot = items.reduce((s, i) => s + i.w, 0), dis = can('master') ? '' : ' disabled';
+  let h = '<div class="scroll"><table class="tbl"><thead><tr><th>KPI</th><th>Aturan</th><th class="r" style="width:110px">Bobot (%)</th><th style="width:40px"></th></tr></thead><tbody>' +
+    (items.length ? items.map(i => { const k = D.items[i.k]; return '<tr><td>' + (k ? '<b style="font-weight:500">' + esc(k.name) + '</b><div class="hint">' + esc(k.bsc || '') + ' · ' + esc(nameOf('sources', k.srcId, 'Tanpa source')) + '</div>' : '<span class="badge err">KPI terhapus</span>') + '</td><td class="sm">' + (k ? esc(ruleText(k)) : '') + '</td>' +
+      '<td><input class="cellin" type="text" inputmode="decimal" value="' + +(i.w * 100).toFixed(2) + '" data-bind="mapw" data-key="' + key + '" data-k="' + i.k + '"' + dis + '></td><td>' + (can('master') ? '<button class="btn quiet sm" data-act="mapDel" data-key="' + key + '" data-k="' + i.k + '" aria-label="Hapus">' + svg('x') + '</button>' : '') + '</td></tr>'; }).join('') : '<tr><td colspan="4" class="hint" style="padding:18px">Belum ada KPI. Klik "Tambah KPI".</td></tr>') +
+    '</tbody><tfoot><tr><td colspan="2">Total bobot</td><td class="num">' + +(tot * 100).toFixed(2) + '% ' + '</td><td></td></tr></tfoot></table></div>' +
+    '<div class="row" style="align-items:center;margin-top:10px">' + (Math.abs(tot - 1) < 0.0005 ? '<span class="badge ok">Total 100%</span>' : '<span class="badge warn">Total ' + +(tot * 100).toFixed(1) + '%, seharusnya 100%</span>') + '<span style="flex:1"></span>' +
+    btn('Ratakan bobot', 'mapEven', { cls: 'sm', attrs: 'data-key="' + key + '"', perm: 'master' }) + btn('Jadikan 100%', 'mapNorm', { cls: 'sm', attrs: 'data-key="' + key + '"', perm: 'master', title: 'Skalakan bobot agar totalnya 100%' }) + btn('Tambah KPI', 'mapAdd', { cls: 'sm primary', attrs: 'data-key="' + key + '"', perm: 'master', icon: 'plus' }) + '</div>';
+  return h;
+}
+function openPicker(key) {
+  ui.pick = { key, sel: new Set(), q: '', bsc: '' };
+  pushLayer({ kind: 'modal', big: true, title: 'Tambah KPI', body: pickerBody, foot: () => '<span class="hint" id="pickCount" style="margin-right:auto">0 dipilih</span>' + btn('Batal', 'closeLayer') + btn('Tambahkan', 'pickGo', { cls: 'primary' }) });
+}
+function pickerBody() {
+  const c = getCfg();
+  return '<div class="row"><div class="search" style="flex:1">' + svg('search') + '<input class="input" id="pickQ" data-live="pickq" placeholder="Cari nama KPI" value="' + esc(ui.pick.q) + '"></div><div class="field"><select class="select" data-bind="pickBsc"><option value="">Semua kategori</option>' + selectOpts(c.bsc.map(b => [b, b]), ui.pick.bsc) + '</select></div></div><div class="pick" id="pickList">' + pickerList() + '</div>';
+}
+function pickerList() {
+  const have = new Set(mapItems(ui.pick.key).map(i => i.k)); const q = norm(ui.pick.q);
+  const rows = sortBy(activeItems().filter(k => !have.has(k.id) && (!ui.pick.bsc || k.bsc === ui.pick.bsc) && (!q || norm(k.name).includes(q))), k => k.name);
+  if (!rows.length) return '<div class="hint" style="padding:20px;text-align:center">' + (activeItems().length ? 'Tidak ada KPI yang cocok atau semua sudah ditambahkan.' : 'Belum ada item KPI. Buat dulu di menu Item KPI.') + '</div>';
+  return rows.map(k => '<label><input type="checkbox" data-bind="pickChk" data-k="' + k.id + '"' + (ui.pick.sel.has(k.id) ? ' checked' : '') + '><span><b style="font-weight:500">' + esc(k.name) + '</b><br><span class="hint">' + esc(k.bsc || '') + ' · ' + esc(nameOf('sources', k.srcId, 'Tanpa source')) + ' · ' + esc(ruleText(k)) + '</span></span></label>').join('');
+}
+
+/* ===== Halaman 2: Role & Mapping, Item KPI (editor aturan), Source & Upload ===== */
+
+/* ---------- ROLE ---------- */
+function vRole() {
+  if (!STORE.loaded) return pageHead('Role & Mapping') + skeleton();
+  const roles = sortBy(Object.values(D.roles), r => r.name);
+  if (ui.roleSel && !D.roles[ui.roleSel]) ui.roleSel = null;
+  if (!ui.roleSel && roles.length) ui.roleSel = roles[0].id;
+  let h = pageHead('Role & Mapping', 'Satu role = satu daftar KPI dengan bobotnya. Orang yang berperan sama otomatis memakai daftar yang sama.', btn('Tambah role', 'newRole', { cls: 'primary', icon: 'plus', perm: 'master' }));
+  if (!roles.length) return h + '<div class="card empty"><h2>Belum ada role</h2><p>Buat role (misalnya "Production Head"), lalu pilih KPI dan bobotnya.</p></div>';
+  const r = D.roles[ui.roleSel], ppl = Object.values(D.people).filter(p => p.roleId === r.id);
+  h += '<div class="split"><div class="list">' + roles.map(x => '<div class="li ' + (x.id === r.id ? 'on' : '') + '" data-act="pickRole" data-id="' + x.id + '"><div class="n"><b>' + esc(x.name) + '</b><span class="hint">' + x.items.length + ' KPI · ' + Object.values(D.people).filter(p => p.roleId === x.id).length + ' orang</span></div></div>').join('') + '</div>' +
+    '<div><div class="card"><div class="chead"><h2>Detail role</h2><div class="acts">' + btn('Duplikat', 'dupRole', { cls: 'sm', perm: 'master', icon: 'copy' }) + btn('Hapus', 'delRole', { cls: 'sm danger', perm: 'master', icon: 'trash' }) + '</div></div>' +
+    '<div class="grid g2">' + field('Nama role', '<input class="input" data-bind="roleName" value="' + esc(r.name) + '"' + (can('master') ? '' : ' disabled') + '>') +
+    field('Tim', '<select class="select" data-bind="roleTeam"' + (can('master') ? '' : ' disabled') + '>' + selectOpts(sortBy(Object.values(D.teams), t => t.name).map(t => [t.id, t.name]), r.teamId, 'Tidak ditentukan') + '</select>') + '</div></div>' +
+    '<div class="card"><div class="chead"><h2>KPI dan bobot</h2></div>' + mapEditor('role', r.items) + '</div>' +
+    '<div class="card"><div class="chead"><h2>Orang dengan role ini (' + ppl.length + ')</h2></div>' + (ppl.length ? ppl.map(p => '<span class="pill">' + esc(p.name) + (p.custom ? ' · khusus' : '') + '</span>').join('') : '<p class="hint" style="margin:0">Belum ada. Atur role di menu Orang.</p>') + '</div></div></div>';
+  return h;
+}
+
+/* ---------- ITEM KPI ---------- */
+function vItem() {
+  if (!STORE.loaded) return pageHead('Item KPI') + skeleton();
+  const c = getCfg(), f = ui.f.item || (ui.f.item = { q: '', bsc: '', src: '', arch: false });
+  let rows = Object.values(D.items).filter(k => f.arch ? true : !k.archived);
+  const q = norm(f.q); if (q) rows = rows.filter(k => norm(k.name).includes(q));
+  if (f.bsc) rows = rows.filter(k => k.bsc === f.bsc);
+  if (f.src === '__none') rows = rows.filter(k => !k.srcId); else if (f.src) rows = rows.filter(k => k.srcId === f.src);
+  rows = sortBy(rows, k => k.name);
+  let h = pageHead('Item KPI', 'Daftar KPI, aturan skor, target, dan sumber datanya. Satu KPI cukup dibuat sekali, lalu dipakai banyak role.', btn('Impor dari Excel', 'importKpiOpen', { icon: 'upload', perm: 'master' }) + btn('Tambah KPI', 'newKpi', { cls: 'primary', icon: 'plus', perm: 'master' }));
+  h += '<div class="card"><div class="row" style="margin-bottom:12px"><div class="search">' + svg('search') + '<input class="input" placeholder="Cari nama KPI" value="' + esc(f.q) + '" data-live="fitem"></div>' +
+    '<div class="field"><select class="select" data-bind="fitemBsc"><option value="">Semua kategori</option>' + selectOpts(c.bsc.map(b => [b, b]), f.bsc) + '</select></div>' +
+    '<div class="field"><select class="select" data-bind="fitemSrc"><option value="">Semua source</option><option value="__none"' + (f.src === '__none' ? ' selected' : '') + '>Tanpa source</option>' + selectOpts(sortBy(Object.values(D.sources), s => s.name).map(s => [s.id, s.name]), f.src) + '</select></div>' +
+    '<label class="chk"><input type="checkbox" data-bind="fitemArch"' + (f.arch ? ' checked' : '') + '> Tampilkan arsip</label><span class="hint" style="margin-left:auto">' + rows.length + ' KPI</span></div>';
+  if (!rows.length) return h + '<div class="empty"><h2>' + (Object.keys(D.items).length ? 'Tidak ada yang cocok' : 'Belum ada KPI') + '</h2><p>Tambah satu per satu atau impor dari sheet baseline Excel.</p></div></div>';
+  h += '<div class="scroll"><table class="tbl hov"><thead><tr><th>KPI</th><th>Kategori</th><th>Source</th><th>Aturan skor</th><th>Agregasi</th><th class="r">Target tahunan</th><th>Dipakai</th></tr></thead><tbody>' +
+    rows.map(k => '<tr data-act="editKpi" data-id="' + k.id + '"' + (k.archived ? ' style="opacity:.55"' : '') + '><td><b style="font-weight:500">' + esc(k.name) + '</b><div class="hint">' + esc(k.uom || '') + (k.archived ? ' · arsip' : '') + '</div></td><td>' + esc(k.bsc || '') + '</td><td>' + (k.srcId && D.sources[k.srcId] ? esc(D.sources[k.srcId].name) : '<span class="badge warn">Belum ada</span>') + '</td><td class="sm">' + esc(ruleText(k)) + '</td><td>' + esc(k.agg) + '</td><td class="num">' + fmt(k.target && k.target.bank) + '</td><td>' + usedBy(k.id) + ' role/orang</td></tr>').join('') + '</tbody></table></div></div>';
+  return h;
+}
+function newKpiDraft() { return { id: null, name: '', bsc: getCfg().bsc[0] || '', uom: '', srcId: null, defn: '', agg: 'Sum', rule: { type: 'up' }, target: { base: null, bank: null, oly: null, monthly: null, ytdMode: 'auto' }, evalMode: 'ytd', cap: null }; }
+function openKpiEditor(id) {
+  ui.dr = id ? JSON.parse(JSON.stringify(D.items[id])) : newKpiDraft();
+  if (!ui.dr.target) ui.dr.target = { base: null, bank: null, oly: null, monthly: null, ytdMode: 'auto' };
+  const isNew = !id;
+  pushLayer({ kind: 'drawer', wide: true, title: isNew ? 'Tambah item KPI' : 'Ubah item KPI', sub: isNew ? '' : esc(ui.dr.name), body: kpiBody, after: refreshPreview,
+    foot: () => (isNew ? '' : btn('Arsipkan / hapus', 'kpiRemove', { cls: 'quiet danger', icon: 'trash', perm: 'master' }) + btn('Duplikat', 'kpiDup', { cls: 'quiet', icon: 'copy', perm: 'master' })) + '<span class="sp"></span>' + btn('Batal', 'closeLayer') + btn('Simpan', 'saveKpi', { cls: 'primary', perm: 'master' }) });
+}
+const num0 = v => v == null ? '' : v;
+function ruleParams(k) {
+  const r = k.rule;
+  if (r.type === 'target') return field('Seberapa tajam penalti penyimpangan', '<input class="input num" data-dr="rule.k" data-t="num" value="' + num0(r.k) + '">', 'Skor = 1 − |Actual − Target| ÷ Target × nilai ini. Isi 1 untuk standar, 2 untuk lebih ketat.');
+  if (r.type === 'binary') return '<div class="grid g3">' + field('Lulus jika Actual', '<select class="select" data-dr="rule.op"><option value="<="' + (r.op === '<=' ? ' selected' : '') + '>≤ Target (maksimal)</option><option value=">="' + (r.op === '>=' ? ' selected' : '') + '>≥ Target (minimal)</option><option value="="' + (r.op === '=' ? ' selected' : '') + '>= Target (tepat)</option></select>') +
+    field('Skor jika lulus', '<input class="input num" data-dr="rule.pass" data-t="num" value="' + num0(r.pass) + '">') + field('Skor jika gagal', '<input class="input num" data-dr="rule.fail" data-t="num" value="' + num0(r.fail) + '">') + '</div>';
+  if (r.type === 'bands') return '<div class="grid g2">' + field('Nilai yang dibandingkan', '<select class="select" data-dr="rule.basis" data-re="1">' + selectOpts(Object.keys(BANDS_BASIS).map(x => [x, BANDS_BASIS[x]]), r.basis) + '</select>') + '</div>' +
+    '<div><div class="lbl" style="margin-bottom:6px">Tabel batas (nilai ≥ batas mendapat skor)</div><table class="tbl"><thead><tr><th>Batas minimal</th><th>Skor (1 = 100%)</th><th></th></tr></thead><tbody>' +
+    (r.rows || []).map((w, i) => '<tr><td><input class="cellin" data-dr="rule.rows.' + i + '.min" data-t="num" value="' + num0(w.min) + '"></td><td><input class="cellin" data-dr="rule.rows.' + i + '.score" data-t="num" value="' + num0(w.score) + '"></td><td><button class="btn quiet sm" data-act="bandDel" data-i="' + i + '" aria-label="Hapus">' + svg('x') + '</button></td></tr>').join('') + '</tbody></table>' + btn('Tambah batas', 'bandAdd', { cls: 'sm', icon: 'plus', attrs: 'style="margin-top:8px"' }) + '</div>';
+  if (r.type === 'formula') return field('Rumus', '<textarea class="textarea" data-dr="rule.expr" rows="3" style="font-family:var(--mono)" spellcheck="false">' + esc(r.expr || '') + '</textarea>', 'Variabel: Actual, Target, Baseline, Olympic. Fungsi: MIN, MAX, ABS, SQRT, ROUND, CLAMP, IF, AND, OR, NOT. Contoh: <span class="mono">IF(Actual&lt;=Target, 1, 1 - (Actual-Target)/Target)</span>') + '<div id="fxMsg" class="sm"></div>';
+  return '';
+}
+function kpiBody() {
+  const k = ui.dr, c = getCfg(), tg = k.target, srcs = sortBy(Object.values(D.sources), s => s.name).map(s => [s.id, s.name]);
+  const cap = k.cap || null;
+  return '<div class="sec"><h3>Dasar</h3><div class="box"><div class="grid g2">' + field('Nama KPI *', '<input class="input" data-dr="name" value="' + esc(k.name) + '" placeholder="Contoh: Produksi tissue (ton)">') +
+    field('Kategori', '<select class="select" data-dr="bsc">' + selectOpts(c.bsc.map(b => [b, b]), k.bsc) + '</select>') + field('Satuan', '<input class="input" data-dr="uom" value="' + esc(k.uom) + '" placeholder="ton, %, Rp juta, hari…">') +
+    field('Sumber data (source)', '<select class="select" data-dr="srcId" data-src="1"><option value="">Belum ditentukan</option>' + selectOpts(srcs, k.srcId) + '<option value="__new">+ Source baru…</option></select>', 'Dari mana angka actual didapat.') + '</div>' +
+    field('Definisi / cara hitung', '<textarea class="textarea" data-dr="defn" rows="2">' + esc(k.defn) + '</textarea>') + '</div></div>' +
+    '<div class="sec"><h3>Aturan skor</h3><div class="box"><div class="opts">' + Object.keys(RULE_TYPES).map(t => '<label class="opt-card ' + (k.rule.type === t ? 'on' : '') + '"><input type="radio" name="rt" data-act="ruleType" data-t="' + t + '"' + (k.rule.type === t ? ' checked' : '') + '><div><b>' + RULE_TYPES[t].name + '</b><span>' + RULE_TYPES[t].desc + '</span></div></label>').join('') + '</div>' +
+    ruleParams(k) + '<div class="grid g3">' + field('Batas bawah skor', '<input class="input num" data-dr="cap.min" data-t="num" data-cap="1" value="' + num0(cap && cap.min) + '" placeholder="' + c.cap.min + '">', 'Kosong = ikut pengaturan global') + field('Batas atas skor', '<input class="input num" data-dr="cap.max" data-t="num" data-cap="1" value="' + num0(cap && cap.max) + '" placeholder="' + c.cap.max + '">', '1,2 = maksimal 120%') + '</div>' +
+    '<div class="preview"><div class="lbl">Simulasi (Target = <span id="pvT"></span>)</div><div id="rulePreview"></div></div></div></div>' +
+    '<div class="sec"><h3>Target dan agregasi tahun berjalan</h3><div class="box"><div class="grid g2">' +
+    field('Cara akumulasi bulanan', '<select class="select" data-dr="agg" data-re="1">' + selectOpts([['Sum', 'Sum: dijumlah (produksi, biaya)'], ['Last', 'Last: nilai bulan terakhir (rasio, saldo)'], ['Average', 'Average: rata-rata'], ['Min', 'Min: terendah'], ['Max', 'Max: tertinggi']], k.agg) + '</select>') +
+    field('Dinilai sebagai', '<select class="select" data-dr="evalMode">' + selectOpts([['ytd', 'Akumulasi YTD, lalu dinilai sekali'], ['monthlyAvg', 'Dinilai tiap bulan, lalu dirata-rata']], k.evalMode) + '</select>') + '</div>' +
+    '<div class="grid g3">' + field('Baseline', '<input class="input num" data-dr="target.base" data-t="num" value="' + num0(tg.base) + '">') + field('Target tahunan (Bankable)', '<input class="input num" data-dr="target.bank" data-t="num" value="' + num0(tg.bank) + '" data-pv="1">') + field('Olympic', '<input class="input num" data-dr="target.oly" data-t="num" value="' + num0(tg.oly) + '">') + '</div>' +
+    field('Target pembanding YTD', '<select class="select" data-dr="target.ytdMode">' + selectOpts([['auto', 'Otomatis (Sum: total target bulanan; lainnya: target tahunan)'], ['annual', 'Selalu target tahunan'], ['lastMonth', 'Target bulan terakhir'], ['sumMonthly', 'Jumlah target bulanan']], tg.ytdMode || 'auto') + '</select>') +
+    '<label class="chk"><input type="checkbox" data-act="monthlyToggle"' + (tg.monthly ? ' checked' : '') + '> Target berbeda tiap bulan</label>' +
+    (tg.monthly ? '<div class="mgrid">' + MONTHS.map((n, i) => '<label>' + n + '<input class="cellin" data-dr="target.monthly.' + i + '" data-t="num" value="' + num0(tg.monthly[i]) + '"></label>').join('') + '</div><p class="hint" style="margin:0">Bulan yang dikosongkan memakai target tahunan (dibagi 12 untuk Sum).</p>' : '<p class="hint" style="margin:0">Target bulanan otomatis: ' + (k.agg === 'Sum' ? 'target tahunan ÷ 12' : 'sama dengan target tahunan') + '. Source juga bisa mengirim target per bulan saat upload.</p>') + '</div></div>' +
+    (k.id ? '<div class="sec"><h3>Dipakai oleh</h3><div class="box">' + (Object.values(D.roles).filter(r => r.items.some(i => i.k === k.id)).map(r => '<span class="pill">' + esc(r.name) + '</span>').join('') || '<span class="hint">Belum dipakai di role mana pun.</span>') + '</div></div>' : '');
+}
+/* simulasi live aturan */
+function refreshPreview() {
+  const box = $('#rulePreview'); if (!box || !ui.dr || ui.dr.rule == null) return;
+  const k = JSON.parse(JSON.stringify(ui.dr)), c = getCfg();
+  const T = (k.target && k.target.bank) || 100; const pv = $('#pvT'); if (pv) pv.textContent = fmt(T);
+  const fx = $('#fxMsg'); if (fx && k.rule.type === 'formula') { const r = fxCheck(k.rule.expr || ''); fx.innerHTML = r.ok ? '<span class="m-ok">Rumus valid.</span>' : '<span class="m-err">' + esc(r.error || 'Rumus tidak valid') + '</span>'; }
+  const mult = [0.5, 0.8, 0.9, 1, 1.1, 1.2, 1.5];
+  box.innerHTML = '<table class="ptable"><thead><tr><th>Actual</th>' + mult.map(m => '<td>' + fmt(T * m) + '</td>').join('') + '</tr></thead><tbody><tr><th>Skor</th>' + mult.map(m => { const v = achOf(k, T * m, T, c); return '<td>' + (v == null ? '—' : pct(v, 0)) + '</td>'; }).join('') + '</tr></tbody></table>';
+}
+function srcOptsHtml() { return selectOpts(sortBy(Object.values(D.sources), s => s.name).map(s => [s.id, s.name]), ui.dr && ui.dr.srcId, 'Belum ditentukan') + '<option value="__new">+ Source baru…</option>'; }
+
+/* ---------- SOURCE & UPLOAD ---------- */
+function vUpload() {
+  if (!STORE.loaded) return pageHead('Source & Upload') + skeleton();
+  const m = ui.month, c = getCfg();
+  const srcs = sortBy(Object.values(D.sources).filter(s => s.active !== false), s => s.name);
+  let h = pageHead('Source & Upload', 'Admin mengisi data tiap source untuk bulan yang dipilih, lalu mengunci. Angka terkunci tidak bisa berubah tanpa revisi bertanda versi.', btn('Unduh template (semua source)', 'templateAll', { icon: 'down' }) + btn('Impor Excel (semua source)', 'bulkOpen', { icon: 'upload', perm: 'upload' }) + btn('Kunci semua draft valid', 'lockAllAsk', { perm: 'lock' }) + btn('Tambah source', 'newSource', { cls: 'primary', icon: 'plus', perm: 'master' }));
+  if (!srcs.length) return h + '<div class="card empty"><h2>Belum ada source</h2><p>Tambah source, lalu hubungkan KPI ke source tersebut di menu Item KPI.</p></div>';
+  h += '<div class="card"><div class="chead"><h2>Periode ' + MLONG[m - 1] + ' ' + c.year + '</h2><span class="hint">Ganti periode di bar atas</span></div><div class="scroll"><table class="tbl hov"><thead><tr><th>Source</th><th>PIC</th><th class="r">KPI</th><th>Status</th><th>Versi</th><th></th></tr></thead><tbody>' +
+    srcs.map(s => { const n = Object.values(D.items).filter(k => k.srcId === s.id && !k.archived).length, L = D.locks[lKey(s.id, c.year, m)], st = srcStage(s.id, m);
+      return '<tr data-act="openSrc" data-id="' + s.id + '" data-m="' + m + '"><td><b style="font-weight:500">' + esc(s.name) + '</b></td><td>' + esc(s.owner || '') + '</td><td class="num">' + n + '</td><td>' + stBadge(st.stage) + (st.rev ? ' <span class="badge warn">revisi</span>' : '') + '</td><td class="mono sm">' + (L ? 'v' + L.version + (L.hash ? ' · ' + esc(L.hash) : '') : '') + '</td><td class="r">' + btn('Edit source', 'editSource', { cls: 'quiet sm', attrs: 'data-id="' + s.id + '"', perm: 'master' }) + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
+  return h;
+}
+function srcStage(sid, m) {
+  const L = D.locks[lKey(sid, getCfg().year, m)];
+  if (!L) { const dr = D.drafts[lKey(sid, getCfg().year, m)]; return { stage: dr ? 'draft' : 'empty', rev: false }; }
+  if (L.rev) return { stage: L.rev.stage === 'submitted' ? 'submitted' : 'draft', rev: true, L };
+  return { stage: L.status, rev: false, L };
+}
+function srcItems(sid) { return sortBy(Object.values(D.items).filter(k => k.srcId === sid && !k.archived), k => k.name); }
+function loadSrcRows(sid, m) {
+  const year = getCfg().year, key = lKey(sid, year, m), dr = D.drafts[key], rows = {};
+  srcItems(sid).forEach(k => {
+    const v = D.values[vKey(k.id, year, m)];
+    const s = dr && dr.rows && dr.rows[k.id] ? dr.rows[k.id] : (v ? { a: v.a, t: v.t, y: v.y } : {});
+    rows[k.id] = { a: s.a == null ? '' : String(s.a), t: s.t == null ? '' : String(s.t), y: s.y == null ? '' : String(s.y) };
+  });
+  return rows;
+}
+function openSource(sid, m) {
+  ui.src = { id: sid, m, rows: loadSrcRows(sid, m), ack: false, reason: '' };
+  pushLayer({ kind: 'drawer', wide: true, title: D.sources[sid].name, sub: 'Template ' + MLONG[m - 1] + ' ' + getCfg().year, body: srcBody, foot: srcFoot, after: refreshSrcVal });
+}
+function validateSrc() {
+  const S = ui.src, c = getCfg(), items = srcItems(S.id), out = {}; let errs = 0, warns = 0, filled = 0;
+  items.forEach(k => {
+    const r = S.rows[k.id], res = { err: [], warn: [], info: [] }; out[k.id] = res;
+    const a = num(r.a); const bad = (r.a !== '' && a == null);
+    if (r.a === '') res.err.push('Actual belum diisi'); else if (bad) res.err.push('Actual bukan angka');
+    if (r.t !== '' && num(r.t) == null) res.err.push('Target bukan angka');
+    if (r.y !== '' && num(r.y) == null) res.err.push('YTD bukan angka');
+    if (a != null) {
+      filled++;
+      if (S.m > 1) { const pv = D.values[vKey(k.id, c.year, S.m - 1)]; if (pv && pv.a) { const ch = Math.abs(a - pv.a) / Math.abs(pv.a); if (ch > c.anomaly) res.warn.push('Berubah ' + pct(ch, 0) + ' dari bulan lalu'); } }
+      if (r.t !== '' && num(r.t) != null) { const ph = phasedTarget(k, S.m); if (ph != null && Math.abs(num(r.t) - ph) > 1e-9) res.info.push('Target diganti dari ' + fmt(ph)); }
+      if (!k.target || (k.target.bank == null && r.t === '' && !(k.target.monthly && k.target.monthly[S.m - 1] != null))) res.warn.push('Target belum ada');
+    }
+    errs += res.err.length ? 1 : 0; warns += res.warn.length ? 1 : 0;
+  });
+  return { rows: out, errs, warns, filled, total: items.length };
+}
+function srcBody() {
+  const S = ui.src, s = D.sources[S.id], st = srcStage(S.id, S.m), items = srcItems(S.id);
+  const stages = ['Isi data', 'Kunci'], cur = st.stage === 'locked' ? 2 : 0;
+  const readonly = st.stage === 'locked';
+  let h = '<ol class="steps">' + stages.map((x, i) => '<li class="' + (i < cur ? 'done' : i === cur ? 'now' : '') + '"><b>' + (i + 1) + '</b>' + x + '</li>').join('') + '</ol>';
+  h += '<div class="row" style="margin-bottom:12px;align-items:center"><div class="seg">' + MONTHS.map((n, i) => '<button data-act="srcMonth" data-m="' + (i + 1) + '" class="' + (i + 1 === S.m ? 'on' : '') + '" style="padding:5px 8px;font-size:12px">' + n + '</button>').join('') + '</div></div>';
+  const L = st.L;
+  h += '<div class="row" style="align-items:center;margin-bottom:12px">' + stBadge(st.stage) + (st.rev ? '<span class="badge warn">Revisi: ' + esc(L.rev.reason) + '</span>' : '') + (L ? '<span class="hint">Versi ' + L.version + ' · ' + esc(L.at || '') + ' · ' + esc(L.by || '') + (L.hash ? ' · kode ' + esc(L.hash) : '') + '</span>' : '') + '<span style="flex:1"></span>' +
+    btn('Unduh template', 'srcTemplate', { cls: 'sm', icon: 'down' }) + (readonly ? '' : btn('Tempel / unggah', 'srcPaste', { cls: 'sm', icon: 'upload', perm: 'upload' })) + '</div>';
+  if (!items.length) return h + '<div class="empty"><h2>Belum ada KPI di source ini</h2><p>Hubungkan KPI ke source di menu Item KPI.</p></div>';
+  h += '<div class="scroll"><table class="tbl"><thead><tr><th>KPI</th><th class="r" style="min-width:120px">Actual</th><th class="r" style="min-width:110px">Target <span class="hint">(opsional)</span></th>' + (items.some(k => k.agg === 'Last') ? '<th class="r" style="min-width:110px">YTD dari source <span class="hint">(opsional)</span></th>' : '') + '<th>Validasi</th></tr></thead><tbody>' +
+    items.map(k => { const r = S.rows[k.id], ro = readonly || !can('upload') ? ' disabled' : ''; const ph = phasedTarget(k, S.m);
+      return '<tr><td><b style="font-weight:500">' + esc(k.name) + '</b><div class="hint">' + esc(k.uom || '') + ' · ' + esc(k.agg) + '</div></td><td><input class="cellin" data-row="' + k.id + '" data-f="a" value="' + esc(r.a) + '" inputmode="decimal"' + ro + '></td><td><input class="cellin" data-row="' + k.id + '" data-f="t" value="' + esc(r.t) + '" placeholder="' + (ph == null ? '' : esc(fmt(ph))) + '" inputmode="decimal"' + ro + '></td>' +
+        (items.some(x => x.agg === 'Last') ? '<td>' + (k.agg === 'Last' ? '<input class="cellin" data-row="' + k.id + '" data-f="y" value="' + esc(r.y) + '" inputmode="decimal"' + ro + '>' : '') + '</td>' : '') + '<td class="sm" id="vs-' + k.id + '"></td></tr>'; }).join('') + '</tbody></table></div>';
+  h += '<div id="srcSum" style="margin-top:12px" class="sm"></div>';
+  if (L && (L.history || []).length) h += '<div class="sec" style="margin-top:18px"><h3>Riwayat versi</h3><div class="box">' + L.history.slice().reverse().map(x => '<div class="sm"><b>v' + x.version + '</b> · ' + esc(x.at) + ' · ' + esc(x.by) + ' · kode ' + esc(x.hash) + '<div class="hint">' + esc(x.reason || '') + '</div></div>').join('') + '</div></div>';
+  return h;
+}
+function refreshSrcVal() {
+  if (!ui.src || !$('#srcSum')) return;
+  const v = validateSrc(); ui.src.val = v;
+  Object.keys(v.rows).forEach(id => { const el = $('#vs-' + id); if (!el) return; const r = v.rows[id]; el.innerHTML = r.err.map(x => '<div class="m-err">' + esc(x) + '</div>').join('') + r.warn.map(x => '<div class="m-warn">' + esc(x) + '</div>').join('') + r.info.map(x => '<div class="m-info">' + esc(x) + '</div>').join('') + (!r.err.length && !r.warn.length && !r.info.length ? '<span class="m-ok">OK</span>' : ''); });
+  $('#srcSum').innerHTML = v.filled + ' dari ' + v.total + ' KPI terisi · ' + (v.errs ? '<span class="m-err">' + v.errs + ' perlu diperbaiki</span>' : '<span class="m-ok">tidak ada kesalahan</span>') + (v.warns ? ' · <span class="m-warn">' + v.warns + ' peringatan</span>' : '') +
+    (v.warns && v.errs === 0 ? '<label class="chk" style="margin-top:8px"><input type="checkbox" data-bind="srcAck"' + (ui.src.ack ? ' checked' : '') + '> Saya sudah memeriksa peringatan di atas dan angkanya benar</label>' : '');
+  const sub = $('[data-act="srcSubmit"]'), lk = $('[data-act="srcLock"]'), ok = v.errs === 0 && v.total > 0;
+  if (sub) sub.disabled = !ok || !can('upload'); if (lk) lk.disabled = !ok || !can('lock') || (v.warns > 0 && !ui.src.ack);
+}
+function srcFoot() {
+  const S = ui.src, st = srcStage(S.id, S.m);
+  if (st.stage === 'locked') return btn('Revisi data…', 'srcRevise', { perm: 'revise' }) + '<span class="sp"></span>' + btn('Tutup', 'closeLayer');
+  return '<span class="sp"></span>' + btn('Tutup', 'closeLayer') + btn('Simpan draft', 'srcSave', { perm: 'upload' }) + btn('Kunci data', 'srcLock', { cls: 'primary', perm: 'lock', title: 'Angka dikunci dan masuk perhitungan skor' });
+}
+
+/* ===== Halaman 3: Rekonsiliasi, Pengaturan, Audit, impor/tempel ===== */
+
+function parseTable(text) {
+  const lines = String(text || '').replace(/\r/g, '').split('\n').filter(l => l.trim() !== '');
+  if (!lines.length) return [];
+  const d = lines.some(l => l.includes('\t')) ? '\t' : lines.some(l => l.includes(';')) ? ';' : ',';
+  return lines.map(l => l.split(d).map(x => x.trim().replace(/^"(.*)"$/, '$1')));
+}
+function fileToSheets(file) {
+  return new Promise((res, rej) => {
+    const fr = new FileReader(), isX = /\.xlsx?$/i.test(file.name);
+    fr.onerror = () => rej(new Error('File tidak bisa dibaca'));
+    fr.onload = () => {
+      try {
+        if (isX) {
+          if (typeof XLSX === 'undefined') return rej(new Error('Pembaca Excel belum termuat. Simpan sebagai CSV/TSV atau tempel isinya.'));
+          const wb = XLSX.read(fr.result, { type: 'array' }), out = {};
+          wb.SheetNames.forEach(n => { out[n] = XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: true, defval: '' }); });
+          res(out);
+        } else res({ teks: parseTable(fr.result) });
+      } catch (e) { rej(e); }
+    };
+    if (isX) fr.readAsArrayBuffer(file); else fr.readAsText(file);
+  });
+}
+
+/* ---------- REKONSILIASI ---------- */
+function reconCompare(text) {
+  const rows = parseTable(text), c = getCfg(), m = ui.month;
+  if (rows.length < 2) return { error: 'Tempel minimal satu baris header dan satu baris data.' };
+  const h = rows[0].map(norm), ix = f => h.findIndex(f);
+  const cp = ix(x => ['nik', 'npk', 'id', 'nama', 'name'].includes(x)), ck = ix(x => x === 'kpi' || x === 'item kpi'), ca = ix(x => ['actual', 'aktual', 'ytd', 'nilai', 'actual ytd'].includes(x)), cs = ix(x => ['skor', 'score', 'nilai akhir', 'total'].includes(x));
+  if (cp < 0) return { error: 'Header harus punya kolom NIK atau Nama.' };
+  const perKpi = ck >= 0 && ca >= 0; if (!perKpi && cs < 0) return { error: 'Header harus punya kolom KPI + Actual (per KPI), atau kolom Skor (per orang).' };
+  const byKey = {}; Object.values(D.people).forEach(p => { if (p.nik) byKey[norm(p.nik)] = p; byKey[norm(p.name)] = p; });
+  const kByKey = {}; Object.values(D.items).forEach(k => { kByKey[norm(k.id)] = k; kByKey[norm(k.name)] = k; });
+  const out = [];
+  rows.slice(1).forEach(r => {
+    const p = byKey[norm(r[cp])]; const base = { who: r[cp] };
+    if (!p) return out.push(Object.assign(base, { st: 'nf', msg: 'Orang tidak ditemukan' }));
+    const sc = scorePerson(D, p, m, c); base.who = p.name;
+    if (perKpi) {
+      const k = kByKey[norm(r[ck])]; base.what = r[ck];
+      if (!k) return out.push(Object.assign(base, { st: 'nf', msg: 'KPI tidak ditemukan' }));
+      const row = sc.rows.find(x => x.k === k.id); if (!row) return out.push(Object.assign(base, { st: 'nf', msg: 'KPI bukan milik orang ini' }));
+      const theirs = parseNum(r[ca]); base.theirs = theirs;
+      if (!row.ytd) return out.push(Object.assign(base, { st: 'na', msg: 'Belum ada data terkunci' }));
+      base.ours = row.ytd.a; const d = Math.abs(theirs - base.ours), ok = d <= 1e-6 || d / Math.max(Math.abs(base.ours), 1e-9) <= c.reconTol;
+      out.push(Object.assign(base, { st: isNaN(theirs) ? 'nf' : ok ? 'ok' : 'diff', msg: isNaN(theirs) ? 'Nilai bukan angka' : ok ? '' : 'Selisih ' + fmt(theirs - base.ours, 4) }));
+    } else {
+      let theirs = parseNum(r[cs]); base.what = 'Skor total'; if (theirs != null && !isNaN(theirs) && theirs > 3) theirs /= 100; base.theirs = theirs; base.ours = sc.running;
+      if (sc.running == null) return out.push(Object.assign(base, { st: 'na', msg: 'Belum ada data terkunci' }));
+      const ok = theirs != null && !isNaN(theirs) && Math.abs(theirs - sc.running) <= c.reconTol;
+      out.push(Object.assign(base, { st: ok ? 'ok' : 'diff', msg: ok ? '' : 'Selisih ' + fmt((theirs - sc.running) * 100, 2) + ' poin' }));
+    }
+  });
+  return { rows: out, perKpi };
+}
+function vRecon() {
+  const m = ui.month, c = getCfg(), R = ui.recon && ui.recon.rows ? ui.recon : null;
+  let h = pageHead('Rekonsiliasi', 'Cocokkan angka yang sudah diinput ke sistem KPI resmi dengan angka terkunci di sini. Selisih berarti ada yang salah input.');
+  h += '<div class="card"><div class="chead"><h2>Tempel data dari sistem KPI resmi</h2><span class="hint">Periode YTD s/d ' + MLONG[m - 1] + ' ' + c.year + '</span></div>' +
+    '<p class="hint" style="margin:0 0 8px">Dua format didukung. (1) Per KPI: kolom <b>NIK/Nama, KPI, Actual</b>. (2) Per orang: kolom <b>NIK/Nama, Skor</b>. Salin langsung dari Excel (tab) lalu tempel.</p>' +
+    '<textarea class="textarea" id="reconTxt" rows="7" style="font-family:var(--mono);font-size:12.5px" placeholder="NIK&#9;KPI&#9;Actual">' + esc(ui.reconPaste) + '</textarea>' +
+    '<div class="row" style="margin-top:10px">' + btn('Bandingkan', 'reconRun', { cls: 'primary' }) + btn('Bersihkan', 'reconClear') + '<span class="hint">Toleransi: ' + pct(c.reconTol, 2) + ' (ubah di Pengaturan)</span></div>';
+  if (ui.recon && ui.recon.error) h += '<p class="m-err" style="margin-bottom:0">' + esc(ui.recon.error) + '</p>';
+  h += '</div>';
+  if (R) {
+    const cnt = s => R.rows.filter(x => x.st === s).length;
+    h += '<div class="stats"><div class="stat"><b class="good">' + cnt('ok') + '</b><span>Cocok</span></div><div class="stat"><b class="' + (cnt('diff') ? 'bad' : '') + '">' + cnt('diff') + '</b><span>Berbeda</span></div><div class="stat"><b class="' + (cnt('na') + cnt('nf') ? 'mid' : '') + '">' + (cnt('na') + cnt('nf')) + '</b><span>Tidak bisa dibandingkan</span></div></div>' +
+      '<div class="card"><div class="chead"><h2>Hasil</h2><div class="acts">' + btn('Ekspor', 'reconExport', { cls: 'sm', icon: 'down' }) + '</div></div><div class="scroll"><table class="tbl"><thead><tr><th>Orang</th><th>Item</th><th class="r">Sistem resmi</th><th class="r">Di sini (terkunci)</th><th>Status</th></tr></thead><tbody>' +
+      R.rows.map(x => '<tr class="' + (x.st === 'diff' ? 'errrow' : x.st === 'ok' ? '' : 'warnrow') + '"><td>' + esc(x.who) + '</td><td>' + esc(x.what || '') + '</td><td class="num">' + (x.theirs == null || isNaN(x.theirs) ? '—' : R.perKpi ? fmt(x.theirs, 4) : pct(x.theirs, 2)) + '</td><td class="num">' + (x.ours == null ? '—' : R.perKpi ? fmt(x.ours, 4) : pct(x.ours, 2)) + '</td><td>' + (x.st === 'ok' ? '<span class="badge ok dot">Cocok</span>' : x.st === 'diff' ? '<span class="badge err dot">' + esc(x.msg) + '</span>' : '<span class="badge warn">' + esc(x.msg) + '</span>') + '</td></tr>').join('') + '</tbody></table></div></div>';
+  }
+  return h;
+}
+
+/* ---------- AUDIT ---------- */
+function vAudit() {
+  const f = ui.f.audit || (ui.f.audit = { q: '' }), q = norm(f.q);
+  const rows = D.audit.filter(e => !q || norm(e.action + ' ' + e.detail + ' ' + e.actor).includes(q));
+  return pageHead('Audit Log', 'Jejak semua perubahan: siapa, kapan, apa. Maksimal 300 catatan terakhir.') +
+    '<div class="card"><div class="row" style="margin-bottom:12px"><div class="search">' + svg('search') + '<input class="input" placeholder="Cari" value="' + esc(f.q) + '" data-live="faudit"></div><span class="hint" style="margin-left:auto">' + rows.length + ' catatan</span></div>' +
+    (rows.length ? '<div class="scroll"><table class="tbl"><thead><tr><th>Waktu</th><th>Oleh</th><th>Aksi</th><th>Detail</th></tr></thead><tbody>' + rows.slice(0, 150).map(e => '<tr><td class="nw mono sm">' + esc(e.ts) + '</td><td>' + esc(e.actor) + '</td><td><span class="badge">' + esc(e.action) + '</span></td><td>' + esc(e.detail) + '</td></tr>').join('') + '</tbody></table></div>' : '<div class="empty"><p>Belum ada catatan.</p></div>') + '</div>';
+}
+
+/* ---------- PENGATURAN ---------- */
+const RULES_SNIP = "rules_version = '2';\nservice cloud.firestore {\n  match /databases/{database}/documents {\n    match /{col}/{doc} {\n      allow read, write: if request.auth != null && col.matches('kpi_.*');\n    }\n  }\n}";
+function vSetting() {
+  const c = getCfg(), t = ui.setTab;
+  const tabs = [['umum', 'Umum'], ['predikat', 'Predikat'], ['kategori', 'Kategori'], ['tim', 'Tim'], ['data', 'Data & cadangan']];
+  let h = pageHead('Pengaturan', 'Aturan global yang berlaku untuk semua KPI, kecuali KPI tertentu menimpanya.') + '<div class="tabs">' + tabs.map(x => '<button class="tab ' + (t === x[0] ? 'on' : '') + '" data-act="setTab" data-t="' + x[0] + '">' + x[1] + '</button>').join('') + '</div>';
+  const dis = can('master') ? '' : ' disabled';
+  if (t === 'umum') h += '<div class="card"><div class="grid g2">' + field('Tahun penilaian', '<input class="input num" data-bind="cfgNum" data-f="year" value="' + c.year + '"' + dis + '>') + field('Batas atas skor per KPI (%)', '<input class="input num" data-bind="cfgNum" data-f="cap.max" data-s="100" value="' + c.cap.max * 100 + '"' + dis + '>', 'Standar 120%.') +
+    field('Batas bawah skor per KPI (%)', '<input class="input num" data-bind="cfgNum" data-f="cap.min" data-s="100" value="' + c.cap.min * 100 + '"' + dis + '>') + field('Peringatan perubahan mendadak (%)', '<input class="input num" data-bind="cfgNum" data-f="anomaly" data-s="100" value="' + c.anomaly * 100 + '"' + dis + '>', 'Tandai jika actual berubah lebih dari ini dibanding bulan lalu.') +
+    field('Toleransi rekonsiliasi (%)', '<input class="input num" data-bind="cfgNum" data-f="reconTol" data-s="100" value="' + +(c.reconTol * 100).toFixed(4) + '"' + dis + '>', 'Selisih relatif yang masih dianggap cocok.') + '</div></div>';
+  if (t === 'predikat') h += '<div class="card"><p class="hint" style="margin-top:0">Predikat ditentukan dari skor akhir. Baris dicocokkan dari batas tertinggi.</p><table class="tbl"><thead><tr><th>Skor minimal (%)</th><th>Predikat</th><th></th></tr></thead><tbody>' +
+    c.grades.map((g, i) => '<tr><td><input class="cellin" data-bind="gradeMin" data-i="' + i + '" value="' + +(g.min * 100).toFixed(2) + '"' + dis + '></td><td><input class="input" data-bind="gradeLabel" data-i="' + i + '" value="' + esc(g.label) + '"' + dis + '></td><td>' + (can('master') ? '<button class="btn quiet sm" data-act="gradeDel" data-i="' + i + '" aria-label="Hapus">' + svg('x') + '</button>' : '') + '</td></tr>').join('') + '</tbody></table><div style="margin-top:10px">' + btn('Tambah predikat', 'gradeAdd', { cls: 'sm', icon: 'plus', perm: 'master' }) + '</div></div>';
+  if (t === 'kategori') h += '<div class="card"><p class="hint" style="margin-top:0">Kategori (BSC) yang muncul di pilihan item KPI.</p>' + c.bsc.map((b, i) => '<div class="row" style="margin-bottom:8px"><input class="input" style="max-width:300px" data-bind="bscName" data-i="' + i + '" value="' + esc(b) + '"' + dis + '>' + (can('master') ? '<button class="btn quiet sm" data-act="bscDel" data-i="' + i + '" aria-label="Hapus">' + svg('x') + '</button>' : '') + '</div>').join('') + btn('Tambah kategori', 'bscAdd', { cls: 'sm', icon: 'plus', perm: 'master' }) + '</div>';
+  if (t === 'tim') h += '<div class="card"><p class="hint" style="margin-top:0">Tim dipakai untuk mengelompokkan orang dan role.</p>' + sortBy(Object.values(D.teams), x => x.name).map(x => '<div class="row" style="margin-bottom:8px;align-items:center"><input class="input" style="max-width:300px" data-bind="teamName" data-id="' + x.id + '" value="' + esc(x.name) + '"' + dis + '><span class="hint">' + Object.values(D.people).filter(p => p.teamId === x.id).length + ' orang</span>' + (can('master') ? '<button class="btn quiet sm" data-act="teamDel" data-id="' + x.id + '" aria-label="Hapus">' + svg('trash') + '</button>' : '') + '</div>').join('') + btn('Tambah tim', 'teamAdd', { cls: 'sm', icon: 'plus', perm: 'master' }) + '</div>';
+  if (t === 'data') h += '<div class="card"><div class="chead"><h2>Impor</h2></div><div class="row">' + btn('Impor KPI dari Excel', 'importKpiOpen', { icon: 'upload', perm: 'master' }) + btn('Impor orang', 'importPeopleOpen', { icon: 'upload', perm: 'master' }) + '</div></div>' +
+    '<div class="card"><div class="chead"><h2>Cadangan</h2></div><p class="hint" style="margin-top:0">Simpan seluruh data (master, angka terkunci, audit) sebagai satu file JSON, atau pulihkan dari file tersebut.</p><div class="row">' + btn('Unduh cadangan', 'backupSave', { icon: 'down' }) + btn('Pulihkan dari cadangan', 'backupOpen', { perm: 'master' }) + '</div></div>' +
+    '<div class="card"><div class="chead"><h2>Data contoh dan reset</h2></div><div class="row">' + btn('Muat data demo', 'loadDemoAsk', { perm: 'master' }) + btn('Hapus semua data', 'resetAsk', { cls: 'danger', perm: 'master', icon: 'trash' }) + '</div><p class="hint" style="margin-bottom:0">Kedua aksi menimpa isi saat ini. Unduh cadangan dulu bila perlu.</p></div>';
+  if (t === 'firebase') h += '<div class="card"><div class="chead"><h2>Penyimpanan</h2></div><p style="margin-top:0">Status: <b>' + (STORE.mode === 'fb' ? (STORE.state === 'on' ? 'Tersambung ke Firestore' : STORE.state === 'err' ? 'Gagal: ' + esc(STORE.msg) : 'Menyambung…') : IN_FRAME ? 'Mode pratinjau, data hanya di browser ini' : 'Mode lokal, data hanya di browser ini') + '</b></p>' +
+    '<p class="hint">Data disimpan di koleksi berawalan <span class="mono">kpi_</span> pada project Firebase yang sama dengan aplikasi lain, sehingga tidak bentrok. Pastikan Authentication → Anonymous aktif dan aturan Firestore mengizinkan koleksi ini:</p><pre class="pre">' + esc(RULES_SNIP) + '</pre><div style="margin-top:10px">' + btn('Salin aturan', 'copyRules', { cls: 'sm', icon: 'copy' }) + '</div></div>';
+  return h;
+}
+
+/* ---------- impor & tempel ---------- */
+function importBody() {
+  const I = ui.importPrev, kpi = I.kind === 'kpi';
+  let h = '<p class="hint" style="margin:0 0 10px">' + (kpi ? 'Pilih file Excel/CSV yang berisi sheet baseline KPI (kolom BSC, KPI, UoM, KPI Sign, Formula, Weight, Data Source, Bankable). Role dibaca dari kolom sebelum BSC.' : 'Kolom: Nama (wajib), NIK, Role, Tim, Atasan. Baris pertama = header.') + '</p>' +
+    '<div class="row"><input type="file" id="impFile" accept=".xlsx,.xls,.csv,.tsv,.txt" class="input"></div><p class="hint">atau tempel isinya:</p><textarea class="textarea" id="impTxt" rows="5" style="font-family:var(--mono);font-size:12px">' + esc(I.text || '') + '</textarea>';
+  if (I.error) h += '<p class="m-err">' + esc(I.error) + '</p>';
+  if (I.parsed && kpi) { const p = I.parsed; h += '<div class="preview" style="margin-top:12px"><b>' + p.items.length + ' KPI</b> dari ' + p.rows + ' baris · <b>' + p.roles.length + ' role</b> · <b>' + p.srcNames.length + ' source</b>' + (p.noSource ? ' · ' + p.noSource + ' KPI tanpa source' : '') + (p.sheet ? '<div class="hint">Sheet: ' + esc(p.sheet) + '</div>' : '') + (p.issues.length ? '<div class="m-warn sm" style="margin-top:6px">' + p.issues.slice(0, 5).map(esc).join('<br>') + (p.issues.length > 5 ? '<br>…' : '') + '</div>' : '') + '<div class="hint" style="margin-top:6px">KPI dengan nama yang sudah ada dilewati. Aturan awal ditebak dari tanda +/− di Excel, bisa diubah setelahnya.</div></div>'; }
+  if (I.parsed && !kpi) { const p = I.parsed; h += '<div class="preview" style="margin-top:12px"><b>' + p.ok.length + ' orang</b> siap diimpor' + (p.newRoles.length ? ' · role baru: ' + p.newRoles.map(esc).join(', ') : '') + (p.newTeams.length ? ' · tim baru: ' + p.newTeams.map(esc).join(', ') : '') + (p.bad.length ? '<div class="m-err sm" style="margin-top:6px">' + p.bad.length + ' baris dilewati: ' + p.bad.slice(0, 4).map(b => esc(b.name) + ' (' + esc(b.roleName) + ')').join(', ') + '</div>' : '') + '<label class="chk" style="margin-top:8px"><input type="checkbox" data-bind="impAuto"' + (I.auto ? ' checked' : '') + '> Buat role yang belum ada</label></div>'; }
+  return h;
+}
+function openImport(kind) {
+  ui.importPrev = { kind, text: '', parsed: null, error: '', auto: true, sheets: null };
+  pushLayer({ kind: 'modal', big: true, title: kind === 'kpi' ? 'Impor item KPI dari Excel' : 'Impor orang', body: importBody,
+    foot: () => btn('Batal', 'closeLayer') + btn('Baca', 'impRead') + '<button class="btn primary" data-act="impApply"' + (ui.importPrev.parsed && (ui.importPrev.kind === 'kpi' ? ui.importPrev.parsed.items.length : ui.importPrev.parsed.ok.length) ? '' : ' disabled') + '>Terapkan</button>' });
+}
+function doImportRead(sheets) {
+  const I = ui.importPrev; I.error = ''; I.parsed = null;
+  try {
+    if (I.kind === 'kpi') {
+      let best = null;
+      Object.keys(sheets).forEach(n => { const p = parseKpiSheet(sheets[n]); p.sheet = n; if (p.items.length && (!best || (/baseline/i.test(n) && !/baseline/i.test(best.sheet)) || (/baseline/i.test(n) === /baseline/i.test(best.sheet) && p.items.length > best.items.length))) best = p; });
+      if (!best) I.error = 'Tidak ada tabel KPI yang dikenali. Pastikan ada baris header berisi "KPI" dan "UoM".'; else I.parsed = best;
+    } else {
+      const aoa = sheets[Object.keys(sheets)[0]], p = parsePeople(aoa, I.auto);
+      if (p.error) I.error = p.error; else I.parsed = p;
+    }
+  } catch (e) { I.error = 'Gagal membaca: ' + e.message; }
+  renderLayers();
+}
+function openSrcPaste() {
+  ui.pasteTxt = '';
+  pushLayer({ kind: 'modal', big: true, title: 'Tempel / unggah data', body: () => '<p class="hint" style="margin:0 0 10px">Kolom: <b>KPI</b> (nama atau ID), <b>Actual</b>, <b>Target</b> (opsional), <b>YTD</b> (opsional). Baris pertama = header. Unduh template untuk format yang pas.</p><div class="row"><input type="file" id="pasteFile" accept=".xlsx,.xls,.csv,.tsv,.txt" class="input"></div><p class="hint">atau tempel dari Excel:</p><textarea class="textarea" id="pasteTxt" rows="8" style="font-family:var(--mono);font-size:12px"></textarea>' + (ui.pasteMsg ? '<p class="m-err">' + esc(ui.pasteMsg) + '</p>' : ''),
+    foot: () => btn('Batal', 'closeLayer') + btn('Terapkan ke tabel', 'pasteApply', { cls: 'primary' }) });
+}
+function applySrcPaste(aoa) {
+  const S = ui.src, items = srcItems(S.id); if (aoa.length < 2) return { error: 'Data kosong atau tanpa header.' };
+  const h = aoa[0].map(norm), ix = f => h.findIndex(f);
+  const ck = ix(x => x === 'kpi' || x === 'item kpi'), ci = ix(x => x === 'id kpi' || x === 'id'), ca = ix(x => x === 'actual' || x === 'aktual' || x === 'nilai'), ct = ix(x => x.startsWith('target')), cy = ix(x => x.startsWith('ytd'));
+  if (ca < 0 || (ck < 0 && ci < 0)) return { error: 'Header harus punya kolom KPI (atau ID KPI) dan Actual.' };
+  const by = {}; items.forEach(k => { by[norm(k.id)] = k; by[norm(k.name)] = k; });
+  let n = 0; const miss = [];
+  aoa.slice(1).forEach(r => {
+    const k = (ci >= 0 && by[norm(r[ci])]) || (ck >= 0 && by[norm(r[ck])]); const label = r[ck >= 0 ? ck : ci];
+    if (!k) { if (String(label || '').trim()) miss.push(label); return; }
+    const sv = v => (v == null || v === '' ? '' : String(v));
+    S.rows[k.id] = { a: sv(r[ca]), t: ct >= 0 ? sv(r[ct]) : S.rows[k.id].t, y: cy >= 0 ? sv(r[cy]) : S.rows[k.id].y }; n++;
+  });
+  return { n, miss };
+}
+
+/* ---------- ekspor ---------- */
+function exportHasil() {
+  const c = getCfg(), m = ui.month, people = sortBy(peopleActive(), p => p.name);
+  const a1 = [['NIK', 'Nama', 'Role', 'Tim', 'Skor YTD', 'Predikat', 'Status data', 'Kode statement']], a2 = [['NIK', 'Nama', 'KPI', 'Source', 'Bobot', 'Aturan', 'Actual YTD', 'Target YTD', 'Capaian', 'Skor tertimbang']];
+  people.forEach(p => { const sc = scorePerson(D, p, m, c), st = statementText(p, m, sc, c); a1.push([p.nik || '', p.name, nameOf('roles', p.roleId, ''), nameOf('teams', p.teamId, ''), sc.running == null ? '' : +(sc.running * 100).toFixed(3), gradeOf(c, sc.running), sc.complete ? 'Final' : 'Draft', st.code]);
+    sc.rows.forEach(r => a2.push([p.nik || '', p.name, r.kpi.name, nameOf('sources', r.kpi.srcId, ''), +(r.w * 100).toFixed(3), ruleText(r.kpi), r.ytd ? r.ytd.a : '', r.ytd && r.ytd.t != null ? r.ytd.t : '', r.ytd && r.ytd.ach != null ? +(r.ytd.ach * 100).toFixed(3) : '', r.score != null ? +(r.score * 100).toFixed(3) : ''])); });
+  saveSheet('Hasil KPI ' + c.year + ' s.d. ' + MONTHS[m - 1] + '.xlsx', { 'Ringkasan': a1, 'Detail KPI': a2 });
+}
+
+/* ===== App: render, event delegation, aksi ===== */
+const VIEWS = { beranda: vBeranda, hasil: vHasil, recon: vRecon, upload: vUpload, orang: vOrang, role: vRole, item: vItem, setting: vSetting, audit: vAudit };
+function render() {
+  if (ui.actor === 'employee') { ui.view = 'hasil'; if (!D.people[ui.asPerson]) { const f = peopleActive()[0]; ui.asPerson = f ? f.id : null; } ui.personSel = ui.asPerson; }
+  const ae = document.activeElement, live = ae && ae.dataset ? ae.dataset.live : null, pos = live ? ae.selectionStart : 0;
+  const main = $('#main'), st = main.scrollTop;
+  renderNav(); renderBar();
+  let html; try { html = VIEWS[ui.view](); } catch (e) { html = '<div class="card"><h2>Terjadi kesalahan tampilan</h2><pre class="pre">' + esc(e.stack || e.message) + '</pre></div>'; console.error(e); }
+  main.innerHTML = html;
+  if (live) { const el = main.querySelector('[data-live="' + live + '"]'); if (el) { el.focus(); try { el.setSelectionRange(pos, pos); } catch (e) {} } }
+  if (ui.layers.length) renderLayers();
+}
+function go(v) { ui.view = v; ui.personSel = null; window.scrollTo(0, 0); render(); }
+function setPath(o, path, v) { const p = path.split('.'); let t = o; for (let i = 0; i < p.length - 1; i++) { if (t[p[i]] == null) t[p[i]] = /^\d+$/.test(p[i + 1]) ? [] : {}; t = t[p[i]]; } t[p[p.length - 1]] = v; }
+function curMonthDefault() { const y = getCfg().year, n = new Date(); return n.getFullYear() === y ? n.getMonth() + 1 : (n.getFullYear() > y ? 12 : 1); }
+function needMaster() { if (!can('master')) { toast(needTxt('master')); return false; } return true; }
+
+/* ---------- simpan ---------- */
+function savePersonNow() {
+  const p = ui.dr; if (!p.name.trim()) return toast('Nama wajib diisi');
+  if (Object.values(D.people).some(x => x.id !== p.id && p.nik && norm(x.nik) === norm(p.nik))) return toast('NIK sudah dipakai orang lain');
+  const isNew = !p.id; if (isNew) p.id = nextId('P', 'people');
+  if (p.custom && !p.custom.length) p.custom = null;
+  const o = { id: p.id, nik: p.nik.trim(), name: p.name.trim(), roleId: p.roleId || null, teamId: p.teamId || null, bossId: p.bossId || null, active: p.active !== false, custom: p.custom || null };
+  put('people', o.id, o); audit(isNew ? 'TAMBAH' : 'UBAH', 'Orang: ' + o.name + (o.roleId ? ' · ' + nameOf('roles', o.roleId) : '')); closeLayer(); toast('Tersimpan');
+}
+function saveKpiNow() {
+  const k = ui.dr; k.name = k.name.trim(); if (!k.name) return toast('Nama KPI wajib diisi');
+  if (Object.values(D.items).some(x => x.id !== k.id && !x.archived && norm(x.name) === norm(k.name))) return toast('Sudah ada KPI dengan nama itu');
+  if (k.rule.type === 'formula') { const r = fxCheck(k.rule.expr || ''); if (!r.ok) return toast('Rumus belum valid'); }
+  if (k.rule.type === 'bands' && !(k.rule.rows || []).length) return toast('Tabel skala nilai masih kosong');
+  if (k.cap && k.cap.min == null && k.cap.max == null) k.cap = null;
+  if (k.cap && k.cap.min != null && k.cap.max != null && k.cap.min > k.cap.max) return toast('Batas bawah skor lebih besar dari batas atas');
+  const isNew = !k.id; if (isNew) k.id = nextId('K', 'items');
+  put('items', k.id, JSON.parse(JSON.stringify(k))); audit(isNew ? 'TAMBAH' : 'UBAH', 'KPI: ' + k.name + ' · ' + ruleText(k)); closeLayer(); toast('Tersimpan');
+}
+function newSourceModal(onDone, existing) {
+  ui.tmp = { id: existing ? existing.id : null, name: existing ? existing.name : '', owner: existing ? existing.owner || '' : '', onDone };
+  pushLayer({ kind: 'modal', title: existing ? 'Ubah source' : 'Source baru', body: () => '<div class="grid" style="gap:12px;margin-top:6px">' + field('Nama source *', '<input class="input" data-tmp="name" value="' + esc(ui.tmp.name) + '" placeholder="Contoh: Finance (SAP)">') + field('PIC / pemilik data', '<input class="input" data-tmp="owner" value="' + esc(ui.tmp.owner) + '" placeholder="Contoh: Tim Finance">') + '</div>',
+    foot: () => (existing ? btn('Nonaktifkan', 'srcOff', { cls: 'quiet danger' }) + '<span class="sp" style="flex:1"></span>' : '') + btn('Batal', 'closeLayer') + btn('Simpan', 'srcSaveMeta', { cls: 'primary' }), after: () => { const i = $('[data-tmp="name"]'); if (i) i.focus(); } });
+}
+function persistDraft() {
+  const S = ui.src, year = getCfg().year, key = lKey(S.id, year, S.m), rows = {};
+  Object.keys(S.rows).forEach(k => { const r = S.rows[k]; rows[k] = { a: num(r.a), t: num(r.t), y: num(r.y) }; });
+  put('drafts', key, { id: key, rows, at: nowStr(), by: STORE.actor() });
+}
+function setRev(stage) { const S = ui.src, key = lKey(S.id, getCfg().year, S.m), L = D.locks[key]; if (L && L.rev) put('locks', key, Object.assign({}, L, { rev: Object.assign({}, L.rev, { stage }) })); return !!(L && L.rev); }
+function lockCore(S) {
+  const c = getCfg(), key = lKey(S.id, c.year, S.m), L = D.locks[key], ops = [], items = srcItems(S.id);
+  items.forEach(k => { const r = S.rows[k.id], o = { a: num(r.a) }; if (num(r.t) != null) o.t = num(r.t); if (k.agg === 'Last' && num(r.y) != null) o.y = num(r.y); ops.push({ col: 'values', id: vKey(k.id, c.year, S.m), obj: o }); });
+  ops.push({ col: 'drafts', id: key, del: true }); putMany(ops);
+  const ver = L && L.version ? L.version + 1 : 1, hist = (L && L.history ? L.history.slice() : []);
+  if (L && L.rev) hist.push({ version: L.version, hash: L.hash, at: L.at, by: L.by, reason: L.rev.reason });
+  const nl = { id: key, status: 'locked', version: ver, by: STORE.actor(), at: nowStr(), hash: lockHash(S.id, c.year, S.m, ver), evidence: '', history: hist };
+  put('locks', key, nl); audit(ver > 1 ? 'REVISI' : 'KUNCI', D.sources[S.id].name + ' · ' + MONTHS[S.m - 1] + ' ' + c.year + ' · v' + ver + ' · kode ' + nl.hash, { src: S.id });
+  return nl;
+}
+function doLock() {
+  const S = ui.src, v = validateSrc(); if (v.errs) return toast('Masih ada kesalahan di tabel');
+  const nl = lockCore(S); S.ack = false; renderLayers(); toast('Terkunci · kode ' + nl.hash);
+}
+/* impor banyak source sekaligus dari satu Excel (satu sheet per source, nama sheet diawali ID source) */
+function bulkApply(sheets) {
+  const m = ui.month, y = getCfg().year, res = [], keep = ui.src;
+  Object.keys(sheets).forEach(n => {
+    const mm = /^(S\d+)/i.exec(n.trim()); if (!mm) return;
+    const sid = mm[1].toUpperCase(); if (!D.sources[sid]) return res.push({ n, msg: 'Source tidak dikenal' });
+    const key = lKey(sid, y, m), L = D.locks[key];
+    if (L && L.status === 'locked' && !L.rev) return res.push({ n, msg: 'Sudah terkunci, pakai Revisi' });
+    ui.src = { id: sid, m, rows: loadSrcRows(sid, m) };
+    const r = applySrcPaste(sheets[n]); if (r.error) return res.push({ n, msg: r.error });
+    persistDraft(); if (!D.locks[key]) put('locks', key, { id: key, status: 'draft', version: 0, by: STORE.actor(), at: nowStr(), hash: '', history: [] });
+    res.push({ n, ok: r.n, miss: r.miss.length });
+  });
+  ui.src = keep; audit('UPLOAD', 'Impor banyak source ' + MONTHS[m - 1] + ': ' + res.filter(x => x.ok != null).length + ' sheet'); return res;
+}
+function lockAllDrafts() {
+  const m = ui.month, keep = ui.src; let ok = 0; const skip = [];
+  Object.values(D.sources).filter(s => s.active !== false).forEach(s => {
+    const st = srcStage(s.id, m); if (st.stage === 'locked' || st.stage === 'empty' || !srcItems(s.id).length) return;
+    ui.src = { id: s.id, m, rows: loadSrcRows(s.id, m), ack: false }; const v = validateSrc();
+    if (v.errs || v.warns) { skip.push(s.name + (v.errs ? ' (ada kesalahan)' : ' (ada peringatan)')); return; }
+    lockCore(ui.src); ok++;
+  });
+  ui.src = keep; return { ok, skip };
+}
+
+/* ---------- aksi klik ---------- */
+const ACT = {
+  theme: e => { applyTheme(e.dataset.t); renderBar(); },
+  nav: e => go(e.dataset.v), goView: e => go(e.dataset.v), goItemNoSrc: () => { ui.f.item = { q: '', bsc: '', src: '__none', arch: false }; go('item'); },
+  closeLayer: () => closeLayer(), confirmYes: () => { const l = ui.layers[ui.layers.length - 1]; const fn = l && l.onYes; closeLayer(); if (fn) fn(); },
+  openSrc: e => { ui.layers = []; if (e.dataset.m) { ui.month = +e.dataset.m; } openSource(e.dataset.id, +e.dataset.m || ui.month); render(); },
+  srcMonth: e => { const S = ui.src; ui.layers.pop(); openSource(S.id, +e.dataset.m); },
+  openRole: e => { ui.roleSel = e.dataset.id; go('role'); }, pickRole: e => { ui.roleSel = e.dataset.id; render(); },
+  openPerson: e => { ui.personSel = e.dataset.id; ui.view = 'hasil'; render(); window.scrollTo(0, 0); }, backHasil: () => { ui.personSel = null; render(); },
+  goRecon: () => go('recon'), printPage: () => window.print(),
+  copyStatement: e => { const p = D.people[e.dataset.id]; copyText(statementText(p, ui.month, scorePerson(D, p, ui.month, getCfg()), getCfg()).text, 'KPI Statement'); },
+  exportHasil: () => exportHasil(),
+  /* demo, impor, reset */
+  loadDemoGo: () => { if (!needMaster()) return; loadDemo(); ui.month = 9; toast('Data demo dimuat'); render(); },
+  loadDemoAsk: () => confirmBox('Muat data demo?', 'Seluruh data saat ini akan <b>dihapus</b> dan diganti data demo.', 'Ganti dengan demo', () => { resetAll(); loadDemo(); ui.month = 9; toast('Data demo dimuat'); render(); }),
+  resetAsk: () => confirmBox('Hapus semua data?', 'Semua master, angka terkunci, dan audit akan dihapus permanen. Unduh cadangan dulu bila perlu.', 'Hapus semua', () => { resetAll(); toast('Semua data dihapus'); render(); }, true),
+  importKpiOpen: () => { if (needMaster()) openImport('kpi'); }, importPeopleOpen: () => { if (needMaster()) openImport('people'); },
+  impRead: () => {
+    const I = ui.importPrev, f = $('#impFile') && $('#impFile').files[0], t = $('#impTxt') ? $('#impTxt').value : '';
+    if (f) fileToSheets(f).then(doImportRead, err => { I.error = err.message; renderLayers(); }); else if (t.trim()) { I.text = t; doImportRead({ teks: parseTable(t) }); } else { I.error = 'Pilih file atau tempel isinya dulu.'; renderLayers(); }
+  },
+  impApply: () => { const I = ui.importPrev; if (!I || !I.parsed) return; let msg; if (I.kind === 'kpi') { const r = applyKpiImport(I.parsed); msg = r.nItems + ' KPI, ' + r.nRoles + ' role, ' + r.nSrc + ' source ditambahkan'; } else { msg = applyPeopleImport(I.parsed) + ' orang diimpor'; } closeLayer(); toast(msg); render(); },
+  /* orang */
+  newPerson: () => { if (needMaster()) openPersonEditor(null); }, editPerson: e => openPersonEditor(e.dataset.id),
+  savePerson: () => savePersonNow(),
+  delPerson: () => { const p = ui.dr; confirmBox('Hapus ' + esc(p.name) + '?', 'Orang ini dihapus dari daftar. Data KPI-nya tidak terhapus karena disimpan per KPI.', 'Hapus', () => { del('people', p.id); audit('HAPUS', 'Orang: ' + p.name); closeLayer(); toast('Dihapus'); }, true); },
+  personMode: e => { const p = ui.dr; if (e.dataset.m === 'custom' && !p.custom) p.custom = JSON.parse(JSON.stringify((D.roles[p.roleId] || { items: [] }).items)); if (e.dataset.m === 'role') p.custom = null; renderLayers(); },
+  /* mapping */
+  mapAdd: e => openPicker(e.dataset.key),
+  mapDel: e => { const key = e.dataset.key, list = mapItems(key).filter(i => i.k !== e.dataset.k); setMapItems(key, list, 'hapus KPI ' + nameOf('items', e.dataset.k)); if (key === 'role') render(); },
+  mapEven: e => { const key = e.dataset.key, l = mapItems(key).map(i => Object.assign({}, i)); if (!l.length) return; l.forEach(i => { i.w = 1 / l.length; }); setMapItems(key, l, 'ratakan bobot'); if (key === 'role') render(); },
+  mapNorm: e => { const key = e.dataset.key, l = mapItems(key).map(i => Object.assign({}, i)), t = l.reduce((s, i) => s + i.w, 0); if (!t) return toast('Isi bobot dulu'); l.forEach(i => { i.w = i.w / t; }); setMapItems(key, l, 'normalkan bobot ke 100%'); if (key === 'role') render(); },
+  pickGo: () => { const P = ui.pick, add = Array.from(P.sel); const l = mapItems(P.key).map(i => Object.assign({}, i)); add.forEach(k => l.push({ k, w: 0 })); const key = P.key; closeLayer(); setMapItems(key, l, 'tambah ' + add.length + ' KPI'); if (key === 'role') render(); },
+  /* role */
+  newRole: () => { if (!needMaster()) return; ui.tmp = { name: '' }; pushLayer({ kind: 'modal', title: 'Role baru', body: () => field('Nama role *', '<input class="input" data-tmp="name" placeholder="Contoh: Production Head" value="' + esc(ui.tmp.name) + '">'), foot: () => btn('Batal', 'closeLayer') + btn('Buat', 'roleCreate', { cls: 'primary' }), after: () => { const i = $('[data-tmp="name"]'); if (i) i.focus(); } }); },
+  roleCreate: () => { const n = (ui.tmp.name || '').trim(); if (!n) return toast('Nama wajib diisi'); if (Object.values(D.roles).some(r => norm(r.name) === norm(n))) return toast('Role dengan nama itu sudah ada'); const id = nextId('R', 'roles'); put('roles', id, { id, name: n, teamId: null, items: [] }); audit('TAMBAH', 'Role: ' + n); ui.roleSel = id; closeLayer(); toast('Role dibuat. Tambahkan KPI-nya.'); render(); },
+  dupRole: () => { const r = D.roles[ui.roleSel], id = nextId('R', 'roles'); put('roles', id, Object.assign(JSON.parse(JSON.stringify(r)), { id, name: r.name + ' (salinan)' })); audit('TAMBAH', 'Duplikat role: ' + r.name); ui.roleSel = id; toast('Diduplikat'); render(); },
+  delRole: () => { const r = D.roles[ui.roleSel], n = Object.values(D.people).filter(p => p.roleId === r.id).length; if (n) return toast('Masih dipakai ' + n + ' orang. Pindahkan dulu rolenya.'); confirmBox('Hapus role ' + esc(r.name) + '?', 'Daftar KPI di role ini akan hilang.', 'Hapus', () => { del('roles', r.id); audit('HAPUS', 'Role: ' + r.name); ui.roleSel = null; toast('Dihapus'); render(); }, true); },
+  /* item KPI */
+  newKpi: () => { if (needMaster()) openKpiEditor(null); }, editKpi: e => openKpiEditor(e.dataset.id), saveKpi: () => saveKpiNow(),
+  kpiDup: () => { const k = JSON.parse(JSON.stringify(ui.dr)); k.id = null; k.name += ' (salinan)'; ui.layers.pop(); ui.dr = k; pushLayer({ kind: 'drawer', wide: true, title: 'Duplikat item KPI', body: kpiBody, after: refreshPreview, foot: () => '<span class="sp"></span>' + btn('Batal', 'closeLayer') + btn('Simpan', 'saveKpi', { cls: 'primary' }) }); },
+  kpiRemove: () => { const k = ui.dr, u = usedBy(k.id), hasV = Object.keys(D.values).some(x => x.startsWith(k.id + '__'));
+    pushLayer({ kind: 'modal', title: k.name, body: () => '<p style="margin:4px 0 0">' + (u ? 'KPI ini dipakai di <b>' + u + '</b> role/orang. ' : '') + (hasV ? 'Sudah ada data bulanan. ' : '') + '<b>Arsipkan</b> menyembunyikannya dari penilaian tanpa menghapus data. ' + (u || hasV ? 'Hapus permanen tidak tersedia selama masih dipakai atau punya data.' : '') + '</p>', foot: () => btn('Batal', 'closeLayer') + btn('Arsipkan', 'kpiArchive') + (u || hasV ? '' : btn('Hapus permanen', 'kpiDelete', { cls: 'danger' })) }); },
+  kpiArchive: () => { const k = Object.assign({}, D.items[ui.dr.id], { archived: !D.items[ui.dr.id].archived }); put('items', k.id, k); audit('UBAH', (k.archived ? 'Arsipkan' : 'Aktifkan') + ' KPI: ' + k.name); ui.layers = []; renderLayers(); toast(k.archived ? 'Diarsipkan' : 'Diaktifkan'); },
+  kpiDelete: () => { const k = ui.dr; del('items', k.id); audit('HAPUS', 'KPI: ' + k.name); ui.layers = []; renderLayers(); toast('Dihapus'); },
+  ruleType: e => { ui.dr.rule = defaultRule(e.dataset.t); renderLayers(); },
+  bandAdd: () => { const r = ui.dr.rule.rows; r.push({ min: r.length ? r[r.length - 1].min + 0.1 : 0, score: 1 }); renderLayers(); },
+  bandDel: e => { ui.dr.rule.rows.splice(+e.dataset.i, 1); renderLayers(); },
+  monthlyToggle: e => { const t = ui.dr.target; t.monthly = e.checked ? Array(12).fill(null) : null; renderLayers(); },
+  /* source */
+  newSource: () => { if (needMaster()) newSourceModal(null); }, editSource: e => { if (needMaster()) newSourceModal(null, D.sources[e.dataset.id]); },
+  srcSaveMeta: () => { const t = ui.tmp, n = (t.name || '').trim(); if (!n) return toast('Nama wajib diisi'); if (Object.values(D.sources).some(s => s.id !== t.id && norm(s.name) === norm(n))) return toast('Nama source sudah ada');
+    const id = t.id || nextId('S', 'sources'), ex = D.sources[id] || {}; put('sources', id, Object.assign({ active: true }, ex, { id, name: n, owner: (t.owner || '').trim() })); audit(t.id ? 'UBAH' : 'TAMBAH', 'Source: ' + n); const cb = t.onDone; closeLayer(); if (cb) cb(id); toast('Tersimpan'); },
+  srcOff: () => { const s = D.sources[ui.tmp.id]; if (Object.values(D.items).some(k => k.srcId === s.id && !k.archived)) return toast('Masih ada KPI yang memakai source ini'); put('sources', s.id, Object.assign({}, s, { active: false })); audit('UBAH', 'Nonaktifkan source: ' + s.name); closeLayer(); },
+  templateAll: () => { const m = ui.month, y = getCfg().year, out = {}; Object.values(D.sources).filter(x => x.active !== false).sort((a, b) => a.id.localeCompare(b.id, 'id', { numeric: true })).forEach(x => { const it = srcItems(x.id); if (!it.length) return; const rows = loadSrcRows(x.id, m), a = [['ID KPI', 'KPI', 'Satuan', 'Actual', 'Target (opsional)', 'YTD dari source (opsional)']]; it.forEach(k => a.push([k.id, k.name, k.uom || '', num(rows[k.id].a), num(rows[k.id].t), num(rows[k.id].y)])); out[(x.id + ' ' + x.name).slice(0, 31)] = a; }); out['Petunjuk'] = templatePetunjuk('Semua source', m, y); saveSheet('Template semua source ' + MONTHS[m - 1] + ' ' + y + '.xlsx', out); },
+  bulkOpen: () => { ui.bulk = { res: null, err: '' }; pushLayer({ kind: 'modal', big: true, title: 'Impor Excel (semua source)', body: bulkBody, foot: () => btn('Tutup', 'closeLayer') + btn('Baca & isi tabel', 'bulkGo', { cls: 'primary' }) }); },
+  bulkGo: () => { const f = $('#bulkFile') && $('#bulkFile').files[0]; if (!f) { ui.bulk.err = 'Pilih file Excel dulu.'; return renderLayers(); } fileToSheets(f).then(sh => { ui.bulk.res = bulkApply(sh); ui.bulk.err = ui.bulk.res.length ? '' : 'Tidak ada sheet yang namanya diawali ID source (contoh: "S01 ...").'; renderLayers(); render(); }, e => { ui.bulk.err = e.message; renderLayers(); }); },
+  lockAllAsk: () => confirmBox('Kunci semua draft yang valid?', 'Source berstatus draft yang tidak punya kesalahan maupun peringatan akan langsung dikunci untuk ' + MLONG[ui.month - 1] + '. Yang ada peringatan dilewati supaya kamu periksa dulu.', 'Kunci semua', () => { const r = lockAllDrafts(); render(); toast(r.ok + ' source dikunci' + (r.skip.length ? ' · dilewati: ' + r.skip.join(', ') : '')); }),
+  srcTemplate: () => { const S = ui.src, a = [['ID KPI', 'KPI', 'Satuan', 'Actual', 'Target (opsional)', 'YTD dari source (opsional)']]; srcItems(S.id).forEach(k => { const r = S.rows[k.id]; a.push([k.id, k.name, k.uom || '', num(r.a), num(r.t), num(r.y)]); }); saveSheet('Template ' + S.id + ' ' + D.sources[S.id].name + ' ' + MONTHS[S.m - 1] + ' ' + getCfg().year + '.xlsx', { Template: a, Petunjuk: templatePetunjuk(D.sources[S.id].name, S.m, getCfg().year) }); },
+  srcPaste: () => { ui.pasteMsg = ''; openSrcPaste(); },
+  pasteApply: () => {
+    const f = $('#pasteFile') && $('#pasteFile').files[0], t = $('#pasteTxt') ? $('#pasteTxt').value : '';
+    const fin = r => { if (r.error) { ui.pasteMsg = r.error; renderLayers(); return; } closeLayer(); renderLayers(); refreshSrcVal(); toast(r.n + ' KPI terisi' + (r.miss.length ? ' · ' + r.miss.length + ' baris tidak cocok: ' + r.miss.slice(0, 3).join(', ') : '')); };
+    if (f) fileToSheets(f).then(sh => fin(applySrcPaste(sh[Object.keys(sh)[0]])), err => { ui.pasteMsg = err.message; renderLayers(); }); else if (t.trim()) fin(applySrcPaste(parseTable(t))); else { ui.pasteMsg = 'Pilih file atau tempel isinya dulu.'; renderLayers(); }
+  },
+  srcSave: () => { persistDraft(); const rev = setRev('draft'); const key = lKey(ui.src.id, getCfg().year, ui.src.m); if (!rev && !D.locks[key]) put('locks', key, { id: key, status: 'draft', version: 0, by: STORE.actor(), at: nowStr(), hash: '', history: [] }); audit('DRAFT', D.sources[ui.src.id].name + ' · ' + MONTHS[ui.src.m - 1]); renderLayers(); toast('Draft tersimpan'); },
+  srcSubmit: () => { if (validateSrc().errs) return toast('Perbaiki kesalahan dulu'); persistDraft(); const key = lKey(ui.src.id, getCfg().year, ui.src.m), L = D.locks[key]; if (!setRev('submitted')) put('locks', key, Object.assign({ id: key, version: 0, hash: '', history: [] }, L || {}, { status: 'submitted', by: STORE.actor(), at: nowStr() })); audit('SUBMIT', D.sources[ui.src.id].name + ' · ' + MONTHS[ui.src.m - 1] + ' diajukan untuk verifikasi'); renderLayers(); toast('Diajukan untuk verifikasi'); },
+  srcReturn: () => { const key = lKey(ui.src.id, getCfg().year, ui.src.m), L = D.locks[key]; if (!setRev('draft')) put('locks', key, Object.assign({}, L, { status: 'draft' })); audit('KEMBALI', D.sources[ui.src.id].name + ' dikembalikan ke draft'); renderLayers(); toast('Dikembalikan ke draft'); },
+  srcLock: () => doLock(),
+  srcRevise: () => { ui.tmp = { reason: '' }; pushLayer({ kind: 'modal', title: 'Revisi data terkunci', body: () => '<p class="hint" style="margin:0 0 10px">Angka lama tetap berlaku sampai versi baru dikunci. Alasan revisi dicatat permanen.</p>' + field('Alasan revisi *', '<textarea class="textarea" data-tmp="reason" rows="3" placeholder="Contoh: Nilai biaya diganti setelah closing akuntansi"></textarea>'), foot: () => btn('Batal', 'closeLayer') + btn('Mulai revisi', 'reviseGo', { cls: 'primary' }) }); },
+  reviseGo: () => { const r = (ui.tmp.reason || '').trim(); if (r.length < 5) return toast('Tulis alasan revisi'); const S = ui.src, key = lKey(S.id, getCfg().year, S.m), L = D.locks[key]; put('locks', key, Object.assign({}, L, { rev: { reason: r, by: STORE.actor(), at: nowStr(), stage: 'draft' } })); audit('REVISI MULAI', D.sources[S.id].name + ' · ' + MONTHS[S.m - 1] + ': ' + r); ui.layers.pop(); S.rows = loadSrcRows(S.id, S.m); renderLayers(); toast('Silakan ubah angka, lalu submit'); },
+  /* rekonsiliasi */
+  reconRun: () => { ui.reconPaste = $('#reconTxt').value; ui.recon = reconCompare(ui.reconPaste); render(); }, reconClear: () => { ui.reconPaste = ''; ui.recon = {}; render(); },
+  reconExport: () => { const R = ui.recon; saveSheet('Rekonsiliasi.xlsx', { Hasil: [['Orang', 'Item', 'Sistem resmi', 'Di sini', 'Status', 'Catatan']].concat(R.rows.map(x => [x.who, x.what || '', x.theirs == null ? '' : x.theirs, x.ours == null ? '' : x.ours, x.st, x.msg || ''])) }); },
+  /* pengaturan */
+  setTab: e => { ui.setTab = e.dataset.t; render(); },
+  gradeAdd: () => { const c = getCfg(); saveCfg({ grades: c.grades.concat([{ min: 0, label: 'Baru' }]) }); },
+  gradeDel: e => { const c = getCfg(); saveCfg({ grades: c.grades.filter((g, i) => i !== +e.dataset.i) }); },
+  bscAdd: () => saveCfg({ bsc: getCfg().bsc.concat(['Kategori baru']) }), bscDel: e => saveCfg({ bsc: getCfg().bsc.filter((g, i) => i !== +e.dataset.i) }),
+  teamAdd: () => { const id = nextId('T', 'teams'); put('teams', id, { id, name: 'Tim baru' }); audit('TAMBAH', 'Tim baru'); render(); },
+  teamDel: e => { const t = D.teams[e.dataset.id]; if (Object.values(D.people).some(p => p.teamId === t.id) || Object.values(D.roles).some(r => r.teamId === t.id)) return toast('Tim masih dipakai orang atau role'); del('teams', t.id); audit('HAPUS', 'Tim: ' + t.name); render(); },
+  backupSave: () => saveText('kpi-cadangan-' + nowStr().slice(0, 10) + '.json', JSON.stringify(D), 'application/json'),
+  backupOpen: () => { if (!needMaster()) return; pushLayer({ kind: 'modal', big: true, title: 'Pulihkan dari cadangan', body: () => '<p class="hint" style="margin:0 0 10px">Seluruh data saat ini akan diganti isi cadangan.</p><input type="file" id="bkFile" accept=".json" class="input"><p class="hint">atau tempel isi JSON:</p><textarea class="textarea" id="bkTxt" rows="6" style="font-family:var(--mono);font-size:12px"></textarea>', foot: () => btn('Batal', 'closeLayer') + btn('Pulihkan', 'backupGo', { cls: 'primary' }) }); },
+  backupGo: () => {
+    const f = $('#bkFile') && $('#bkFile').files[0], t = $('#bkTxt') ? $('#bkTxt').value : '';
+    const run = txt => { let j; try { j = JSON.parse(txt); } catch (e) { return toast('Berkas bukan JSON yang valid'); } if (!j || !j.items || !j.roles) return toast('Bukan cadangan KPI Gateway'); resetAll(); const ops = []; COLS.forEach(c => Object.keys(j[c] || {}).forEach(id => ops.push({ col: c, id, obj: j[c][id] }))); putMany(ops); audit('PULIH', 'Data dipulihkan dari cadangan'); closeLayer(); toast('Data dipulihkan'); render(); };
+    if (f) { const fr = new FileReader(); fr.onload = () => run(fr.result); fr.readAsText(f); } else if (t.trim()) run(t); else toast('Pilih file atau tempel isinya');
+  },
+  copyRules: () => copyText(RULES_SNIP, 'Aturan')
+};
+function templatePetunjuk(name, m, y) { return [['Template upload bulanan'], ['Source', name], ['Periode', MLONG[m - 1] + ' ' + y], [], ['Cara pakai'], ['1. Isi kolom Actual (wajib) tiap baris KPI. Kolom ID KPI, KPI, dan Satuan jangan diubah.'], ['2. Target boleh kosong; sistem memakai target bawaan KPI. Isi hanya bila target bulan ini berbeda.'], ['3. YTD dari source hanya untuk KPI bertipe nilai terakhir bila ada angka akumulasi sendiri. Boleh kosong.'], ['4. Tulis angka saja tanpa satuan.'], ['5. Di aplikasi: Source & Upload > Tempel / unggah (satu source) atau Impor Excel (semua source).']]; }
+function bulkBody() {
+  const B = ui.bulk; let h = '<p class="hint" style="margin:0 0 10px">Pakai file dari "Unduh template (semua source)". Tiap sheet = satu source, nama sheet diawali ID source (S01, S02, …). Data masuk sebagai draft untuk ' + MLONG[ui.month - 1] + ', lalu kamu cek dan kunci.</p><input type="file" id="bulkFile" accept=".xlsx,.xls" class="input">';
+  if (B.err) h += '<p class="m-err">' + esc(B.err) + '</p>';
+  if (B.res && B.res.length) h += '<div class="preview" style="margin-top:12px">' + B.res.map(r => '<div class="sm">' + (r.ok != null ? '<span class="m-ok">✓</span> ' + esc(r.n) + ': ' + r.ok + ' KPI terisi' + (r.miss ? ', <span class="m-warn">' + r.miss + ' baris tidak cocok</span>' : '') : '<span class="m-err">✗</span> ' + esc(r.n) + ': ' + esc(r.msg)) + '</div>').join('') + '</div>';
+  return h;
+}
+function saveCfg(patch) { put('cfg', 'main', Object.assign({}, D.cfg.main || {}, getCfg(), patch)); audit('UBAH', 'Pengaturan: ' + Object.keys(patch).join(', ')); render(); }
+
+/* ---------- input & perubahan ---------- */
+const BIND = {
+  month: v => { ui.month = +v; render(); }, actor: v => { ui.actor = v; ui.layers = []; if (v === 'employee') ui.view = 'hasil'; else ui.personSel = null; render(); }, asPerson: v => { ui.asPerson = v; render(); },
+  fhasilTeam: v => { ui.f.hasil.team = v; render(); }, fhasilRole: v => { ui.f.hasil.role = v; render(); }, fhasilSort: v => { ui.f.hasil.sort = v; render(); },
+  forangTeam: v => { ui.f.orang.team = v; render(); }, forangRole: v => { ui.f.orang.role = v; render(); },
+  fitemBsc: v => { ui.f.item.bsc = v; render(); }, fitemSrc: v => { ui.f.item.src = v; render(); }, fitemArch: (v, el) => { ui.f.item.arch = el.checked; render(); },
+  roleName: v => { const r = D.roles[ui.roleSel], n = v.trim(); if (!n) return render(); put('roles', r.id, Object.assign({}, r, { name: n })); audit('UBAH', 'Role diganti nama: ' + n); render(); },
+  roleTeam: v => { const r = D.roles[ui.roleSel]; put('roles', r.id, Object.assign({}, r, { teamId: v || null })); render(); },
+  mapw: (v, el) => { const key = el.dataset.key, w = num(v); const l = mapItems(key).map(i => i.k === el.dataset.k ? Object.assign({}, i, { w: w == null ? 0 : w / 100 }) : i); setMapItems(key, l, 'ubah bobot ' + nameOf('items', el.dataset.k)); if (key === 'role') render(); else renderLayers(); },
+  pickBsc: v => { ui.pick.bsc = v; $('#pickList').innerHTML = pickerList(); }, pickChk: (v, el) => { el.checked ? ui.pick.sel.add(el.dataset.k) : ui.pick.sel.delete(el.dataset.k); const c = $('#pickCount'); if (c) c.textContent = ui.pick.sel.size + ' dipilih'; },
+  srcAck: (v, el) => { ui.src.ack = el.checked; refreshSrcVal(); },
+  impAuto: (v, el) => { const I = ui.importPrev; I.auto = el.checked; if (I.parsed && I.kind === 'people' && I.text) doImportRead({ teks: parseTable(I.text) }); },
+  cfgNum: (v, el) => { let n = num(v); if (n == null) return render(); const s = +el.dataset.s || 1; n = n / s; const f = el.dataset.f; if (f === 'year') n = Math.round(n); const c = getCfg(); if (f.startsWith('cap.')) saveCfg({ cap: Object.assign({}, c.cap, { [f.slice(4)]: n }) }); else saveCfg({ [f]: n }); },
+  gradeMin: (v, el) => { const c = getCfg(), g = c.grades.map(x => Object.assign({}, x)); const n = num(v); if (n == null) return render(); g[+el.dataset.i].min = n / 100; saveCfg({ grades: g }); },
+  gradeLabel: (v, el) => { const c = getCfg(), g = c.grades.map(x => Object.assign({}, x)); g[+el.dataset.i].label = v.trim() || 'Tanpa nama'; saveCfg({ grades: g }); },
+  bscName: (v, el) => { const b = getCfg().bsc.slice(); b[+el.dataset.i] = v.trim() || 'Kategori'; saveCfg({ bsc: b }); },
+  teamName: (v, el) => { const t = D.teams[el.dataset.id]; put('teams', t.id, Object.assign({}, t, { name: v.trim() || t.name })); render(); }
+};
+const LIVE = { fhasil: v => { ui.f.hasil.q = v; render(); }, forang: v => { ui.f.orang.q = v; render(); }, fitem: v => { ui.f.item.q = v; render(); }, faudit: v => { ui.f.audit.q = v; render(); }, pickq: v => { ui.pick.q = v; $('#pickList').innerHTML = pickerList(); } };
+
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-act]'); if (!t || t.disabled) return;
+  if (t.tagName === 'INPUT' && t.type !== 'checkbox' && t.type !== 'radio') return;
+  const fn = ACT[t.dataset.act]; if (!fn) return;
+  if (t.tagName === 'INPUT' && (t.type === 'radio' || t.type === 'checkbox') && e.type === 'click') { /* ditangani oleh change */ if (t.dataset.act !== 'ruleType') return; }
+  if (t.tagName === 'LABEL') return; fn(t, e);
+});
+document.addEventListener('change', e => {
+  const el = e.target;
+  if (el.dataset.act && el.type === 'checkbox') return ACT[el.dataset.act](el, e);
+  if (el.dataset.bind && BIND[el.dataset.bind]) return BIND[el.dataset.bind](el.type === 'checkbox' ? el.checked : el.value, el);
+  if (el.dataset.dr) {
+    let v = el.type === 'checkbox' ? el.checked : el.value; if (el.dataset.t === 'num') { v = v.trim() === '' ? null : num(v); }
+    if (el.dataset.src && v === '__new') { el.value = ui.dr.srcId || ''; return newSourceModal(id => { ui.dr.srcId = id; renderLayers(); }); }
+    if (el.dataset.cap) { if (!ui.dr.cap) ui.dr.cap = { min: null, max: null }; }
+    setPath(ui.dr, el.dataset.dr, v); if (el.dataset.re) renderLayers(); refreshPreview(); return;
+  }
+  if (el.dataset.row) { ui.src.rows[el.dataset.row][el.dataset.f] = el.value; refreshSrcVal(); }
+  if (el.dataset.tmp) ui.tmp[el.dataset.tmp] = el.value;
+});
+document.addEventListener('input', e => {
+  const el = e.target;
+  if (el.dataset.live && LIVE[el.dataset.live]) return LIVE[el.dataset.live](el.value);
+  if (el.dataset.row) { ui.src.rows[el.dataset.row][el.dataset.f] = el.value; clearTimeout(input.t); input.t = setTimeout(refreshSrcVal, 120); }
+  if (el.dataset.dr && (el.dataset.t === 'num' || el.dataset.dr.startsWith('rule.'))) { let v = el.value; if (el.dataset.t === 'num') v = v.trim() === '' ? null : num(v); if (el.dataset.cap && !ui.dr.cap) ui.dr.cap = { min: null, max: null }; setPath(ui.dr, el.dataset.dr, v); clearTimeout(input.t); input.t = setTimeout(refreshPreview, 100); }
+  if (el.dataset.dr === 'name' || el.dataset.dr === 'nik') ui.dr[el.dataset.dr] = el.value;
+  if (el.dataset.tmp) ui.tmp[el.dataset.tmp] = el.value;
+});
+const input = {};
+
+/* ---------- mulai ---------- */
+function autoMonth() {
+  if (ui.monthAuto || !STORE.loaded) return;
+  const lk = Object.values(D.locks).filter(l => l.status === 'locked');
+  if (lk.length) { ui.month = Math.max.apply(null, lk.map(l => +l.id.slice(-2))); ui.monthAuto = true; }
+}
+function boot() {
+  ui.month = curMonthDefault();
+  try { const th = localStorage.getItem('kpi-theme'); ui.theme = th === 'dark' || th === 'light' ? th : 'auto'; } catch (e) { ui.theme = 'auto'; }
+  STORE.onRender = null;
+  initStore(() => { autoMonth(); render(); }, () => { renderBar(); });
+  /* bulan awal: bulan terakhir yang punya data terkunci */
+  autoMonth(); render();
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+
+</script>
+</body>
+</html>
