@@ -1,13 +1,16 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Demo WMS karton + JRT + katalog sparepart: hanya halaman yang sudah login anonim yang boleh baca/tulis,
+    // Demo WMS karton + JRT + katalog sparepart + KPI Gateway:
+    // hanya halaman yang sudah login anonim yang boleh baca/tulis,
     // dan hanya ke koleksi yang dipakai simulator.
     match /{koleksi}/{id} {
       allow read, write: if request.auth != null
         && koleksi in ['material', 'bin', 'tumpukan', 'order', 'transaksi', 'meta',
                        'jrt_meta', 'jrt_line', 'jrt_task',
-                       'sp_meta', 'sp_order', 'sp_photo'];
+                       'sp_meta', 'sp_order', 'sp_photo',
+                       'kpi_items', 'kpi_sources', 'kpi_roles', 'kpi_people', 'kpi_teams',
+                       'kpi_values', 'kpi_locks', 'kpi_drafts', 'kpi_cfg', 'kpi_audit'];
     }
   }
 }
