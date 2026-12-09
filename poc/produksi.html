@@ -396,6 +396,15 @@
   .pk-opt b{font-family:var(--display); text-transform:uppercase; letter-spacing:.03em; font-size:.9rem; font-weight:600}
   .pk-opt span{font-size:.78rem; color:var(--ink-dim)}
   .pk-opt .pk-need{font-size:.74rem; border-top:1px dashed var(--line); padding-top:6px}
+  .pt-scan{display:flex; gap:16px; align-items:center; flex-wrap:wrap}
+  .pt-vf{position:relative; width:172px; height:172px; flex:none; border-radius:14px; background:var(--surface-2); display:grid; place-items:center; text-align:center; font-size:.78rem; color:var(--ink-dim); padding:14px}
+  .pt-vf::before,.pt-vf::after{content:""; position:absolute; width:28px; height:28px; border:3px solid var(--accent)}
+  .pt-vf::before{left:8px; top:8px; border-right:0; border-bottom:0; border-radius:8px 0 0 0}
+  .pt-vf::after{right:8px; bottom:8px; border-left:0; border-top:0; border-radius:0 0 8px 0}
+  .pt-vf svg{width:118px; height:118px; background:#fff; padding:6px; border-radius:6px}
+  .pk-badges{display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; margin-top:10px}
+  .pk-badge{border:1px solid var(--line); border-radius:10px; padding:10px; display:flex; flex-direction:column; align-items:center; gap:4px; background:var(--surface); font-size:.8rem; text-align:center}
+  .pk-badge svg{width:96px; height:96px; background:#fff}
   .pk-opt.on{border-color:var(--accent); box-shadow:0 0 0 2px color-mix(in srgb, var(--accent) 30%, transparent); background:var(--surface-2)}
   .pk-mc{border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin-top:10px; background:var(--surface-2)}
   .pk-mh{display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:6px}
@@ -708,7 +717,7 @@
 </div>
 
 <div class="wrap view" id="v-packer" hidden>
-  <div class="section-head" style="margin-top:6px"><span class="eyebrow">Produksi · Output packer</span><h2>Output packer per orang</h2><p class="lede">Output tiap mesin diambil dari TS. Siapa yang ada di mesin itu, dari jam berapa sampai jam berapa, dicatat lewat tap kartu RFID atau ketik NIP. Hasilnya daftar per orang yang siap dicek admin, tanpa mengetik ulang dari kertas.</p></div>
+  <div class="section-head" style="margin-top:6px"><span class="eyebrow">Produksi · Output packer</span><h2>Output packer per orang</h2><p class="lede">Output tiap mesin diambil dari TS. Siapa yang ada di mesin itu, dari jam berapa sampai jam berapa, dicatat lewat scan QR di kartu ID (atau tap kartu RFID), lalu dicocokkan dengan absensi sidik jari. Hasilnya daftar per orang yang siap dicek admin, tanpa mengetik ulang dari kertas.</p></div>
   <div id="pk-page"></div>
 </div>
 
@@ -4276,15 +4285,15 @@
   }
   /* =========================================================
      Output packer · siapa di mesin mana, dari jam berapa, dan bagian output mesin (dari TS) per orang.
-     Dua cara mencatat: (1) tap kartu ID RFID di mesin, (2) tanpa RFID: ketik NIP di HP/tablet mesin.
+     Dua cara mencatat: (1) tap kartu ID RFID di mesin, (2) tanpa RFID: scan QR NIP di kartu (kamera tablet atau scanner genggam). Sesi lalu dicocokkan dengan absensi sidik jari.
      Keduanya menghasilkan sesi yang sama {nip, mesin, masuk, keluar}. Disimpan di database bersama
      (meta: packerMaster, packerSesi, packerOk). Hitungan upah (harga per carton, cost center) tetap di SAP.
      Aturan bagi: output mesin dibagi menurut waktu. Pada tiap rentang waktu, bagian output rentang itu
      dibagi rata ke orang yang ada di mesin pada rentang itu.
      ========================================================= */
-  var PKM = [], PKS = [], PKOK = {}, pkSeq = 1;
-  var PKU = { mode:"rfid", d:"", n:0, pid:"", card:"", nips:"", t:"", msg:"", err:"", nm:"", nn:"", copied:0 };
-  function pkReset(){ PKM = []; PKS = []; PKOK = {}; pkSeq = 1; }
+  var PKM = [], PKS = [], PKOK = {}, pkSeq = 1, ATT = [], PKCHK = {};
+  var PKU = { mode:"qr", badges:0, att:"", d:"", n:0, pid:"", card:"", nips:"", t:"", msg:"", err:"", nm:"", nn:"", copied:0 };
+  function pkReset(){ PKM = []; PKS = []; PKOK = {}; pkSeq = 1; ATT = []; PKCHK = {}; }
   function pkShift(){ if(!PKU.d){ var c = curShift(); PKU.d = c.d; PKU.n = c.n; } return { d:PKU.d, n:PKU.n }; }
   function pkStart(d, n){ var h = n===1 ? 7 : (n===2 ? 15 : 23); return new Date(d+"T"+p2(h)+":00:00").getTime(); }
   function pkEnd(d, n){ return pkStart(d, n) + 8*3600000; }
@@ -4303,13 +4312,13 @@
   // catat masuk / pindah / keluar. Satu NIP hanya boleh di satu mesin pada satu waktu.
   function pkIn(nip, pid, ts, src, dd, nn){
     var d = dd || PKU.d, n = nn || PKU.n, nama = pkName(nip);
-    if(!nama) return { err:"NIP "+nip+" belum ada di daftar packer (bagian 6)." };
+    if(!nama) return { err:"NIP "+nip+" belum ada di daftar packer (bagian 7)." };
     if(!pid) return { err:"Pilih mesin dulu." };
     if(ts==null) return { err:"Jam di luar shift "+n+" ("+SH_JAM[n]+")." };
     var open = PKS.filter(function(s){ return s.d===d && s.sh===n && s.nip===nip && s.out==null; })[0];
     if(open){
       if(ts < open.in) return { err:nama+": jam tap lebih awal dari jam masuk sebelumnya ("+pkHM(open.in)+")." };
-      if(src==="terminal" && open.pid===pid) return { info:nama+" sudah clock in di "+pkMcName(pid)+" sejak "+pkHM(open.in)+". Untuk selesai, pakai tab Clock out." };
+      if(!!dd && open.pid===pid) return { info:nama+" sudah clock in di "+pkMcName(pid)+" sejak "+pkHM(open.in)+". Untuk selesai, pakai tab Clock out." };
       open.out = ts;
       if(open.pid===pid) return { ok:nama+" keluar dari "+pkMcName(pid)+" pukul "+pkHM(ts)+"." };
       PKS.push({ id:pkSeq++, nip:nip, nama:nama, pid:pid, d:d, sh:n, in:ts, out:null, src:src });
@@ -4375,7 +4384,7 @@
     if(mcs.length<2) return "Daftar mesin belum ada.";
     PK_DEMO.forEach(function(r){ if(!pkName(r[0])) PKM.push({ nip:r[0], nama:r[1], demo:1 }); });
     PKS = PKS.filter(function(s){ return !(s.demo && s.d===d && s.sh===n); });
-    var A = mcs[0].id, B = mcs[1].id, st = pkStart(d, n), mk = function(nip, pid, a, b){ PKS.push({ id:pkSeq++, nip:nip, nama:pkName(nip), pid:pid, d:d, sh:n, in:a, out:b, src:"rfid", demo:1 }); };
+    var A = mcs[0].id, B = mcs[1].id, st = pkStart(d, n), mk = function(nip, pid, a, b){ PKS.push({ id:pkSeq++, nip:nip, nama:pkName(nip), pid:pid, d:d, sh:n, in:a, out:b, src:"qr", demo:1 }); };
     ["10021","10022","10023","10024"].forEach(function(k){ mk(k, A, st, null); });
     mk("10025", A, st, st+3*3600000); mk("10025", B, st+3*3600000, null);
     ["10026","10027","10028","10029","10030"].forEach(function(k){ mk(k, B, st, null); });
@@ -4387,6 +4396,60 @@
       msg += " Output TS contoh 1.000 CT per mesin ditambahkan karena shift ini belum punya output.";
     }
     return msg;
+  }
+  /* ---------- Cocokkan sesi mesin dengan absensi sidik jari ---------- */
+  var PK_TOL = 15*60000;
+  function pkAttTs(d, n, hhmm, after){
+    var m = /^(\d{1,2}):(\d{2})(?::\d{2})?$/.exec(String(hhmm||"").trim()); if(!m || +m[1]>23 || +m[2]>59) return null;
+    var t = new Date(d+"T"+p2(+m[1])+":"+m[2]+":00").getTime(), lo = after!=null ? after : pkStart(d, n) - 3*3600000;
+    while(t < lo) t += 24*3600000;
+    return t;
+  }
+  function pkAttRows(d, n){ return ATT.filter(function(a){ return a.d===d && a.sh===n; }); }
+  // format baris: NIP; jam masuk; jam pulang (pemisah titik koma, koma, tab, atau spasi). Kolom nama boleh ada.
+  function pkAttImport(text, d, n){
+    var ok = 0, skip = 0;
+    String(text||"").split(/\r?\n/).forEach(function(line){
+      var L = line.trim(); if(!L) return;
+      var f = L.split(/[\t;,]+/).map(function(x){ return x.trim(); }).filter(Boolean); if(f.length<3) f = L.split(/\s+/);
+      var tm = f.filter(function(x){ return /^\d{1,2}:\d{2}(:\d{2})?$/.test(x); });
+      if(tm.length<2 || !/^\w+$/.test(f[0])){ if(!/nip/i.test(L)) skip++; return; }
+      var a = pkAttTs(d, n, tm[0]), b = a==null ? null : pkAttTs(d, n, tm[1], a+60000);
+      if(a==null || b==null){ skip++; return; }
+      ATT = ATT.filter(function(x){ return !(x.d===d && x.sh===n && x.nip===f[0]); });
+      ATT.push({ nip:f[0], d:d, sh:n, in:a, out:b }); ok++;
+    });
+    return { ok:ok, skip:skip };
+  }
+  function pkSesEnd(s){ var ws = pkStart(s.d, s.sh), we = ws+8*3600000, now = Date.now(); return s.out!=null ? s.out : (now>ws && now<we ? now : we); }
+  function pkChk(s, rows){
+    var a = rows.filter(function(r){ return r.nip===s.nip; })[0];
+    if(!a) return { st:"none", msg:"Tidak ada di absensi sidik jari" };
+    if(s.in < a.in-PK_TOL || pkSesEnd(s) > a.out+PK_TOL) return { st:"out", msg:"Di luar jam hadir ("+pkHM(a.in)+"–"+pkHM(a.out)+")" };
+    return { st:"ok", a:a };
+  }
+  function pkAttSummary(d, n){
+    var rows = pkAttRows(d, n), ses = pkSes(d, n), res = { rows:rows, ok:0, exc:[], chk:0, absent:[] };
+    if(!rows.length) return res;
+    ses.forEach(function(s){ var r = pkChk(s, rows); if(r.st==="ok") res.ok++; else { r.s = s; r.done = !!PKCHK[s.id]; if(r.done) res.chk++; res.exc.push(r); } });
+    var seen = {}; ses.forEach(function(s){ seen[s.nip] = 1; });
+    rows.forEach(function(a){ if(!seen[a.nip]) res.absent.push(a); });
+    return res;
+  }
+  // data contoh absensi: semua packer contoh hadir satu shift penuh, kecuali dua kasus dan satu orang yang hadir tanpa tercatat di mesin
+  function pkAttDemo(d, n){
+    var st = pkStart(d, n), we = st+8*3600000;
+    ATT = ATT.filter(function(x){ return !(x.d===d && x.sh===n); });
+    PK_DEMO.forEach(function(r){
+      var k = r[0], nk = +k; if(!(nk>=10021 && nk<=10030) && k!=="10036") return;
+      if(k==="10027") return;
+      ATT.push({ nip:k, d:d, sh:n, in:st-5*60000, out:(k==="10028" ? st+4.5*3600000 : we+5*60000), demo:1 });
+    });
+    return "Absensi contoh dimuat untuk shift ini: Gina tidak ada di absensi, Hadi pulang lebih awal dari sesinya, Putri hadir tapi tidak tercatat di mesin.";
+  }
+  function pkAttTag(r, s){
+    if(r.st==="ok") return '<span class="tag ok">✓ hadir</span>';
+    return '<span class="tag warn">'+esc(r.msg)+'</span>'+(PKCHK[s.id] ? ' <span class="tag">sudah dicek</span>' : '');
   }
   function renderPacker(force){
     var A = $("#pk-page"); if(!A) return;
@@ -4402,33 +4465,41 @@
     h += '<div class="jdw-card"><h3>1 · Cara packer tercatat: pilih opsi</h3><p class="muted" style="font-size:.78rem;margin:2px 0 10px">Hasil dua opsi sama: siapa, di mesin mana, dari jam berapa sampai jam berapa. Bedanya hanya cara memasukkan identitas.</p>'+
       '<div class="pk-opts">'+
       '<button class="pk-opt'+(rf?' on':'')+'" id="pk-m-rfid" aria-pressed="'+rf+'"><b>Opsi A · Tap kartu RFID</b><span>Packer tap ID card di pembaca mesin saat mulai shift dan saat pindah. Nama dan NIP terbaca otomatis.</span><span class="pk-need">Perlu: kartu ID benar-benar RFID, pembaca di tiap mesin, jaringan di mesin. Satu tap, hampir tanpa ketik.</span></button>'+
-      '<button class="pk-opt'+(!rf?' on':'')+'" id="pk-m-nip" aria-pressed="'+(!rf)+'"><b>Opsi B · Tanpa RFID: input NIP</b><span>Packer atau ketua tim mengetik NIP di HP/tablet mesin. Satu isian bisa memuat beberapa NIP sekaligus (satu tim). Nama tampil untuk dicek.</span><span class="pk-need">Perlu: tidak ada perangkat baru selain HP atau tablet. Risiko salah ketik atau lupa catat, dijaga dengan cek NIP ke daftar dan koreksi supervisor.</span></button>'+
+      '<button class="pk-opt'+(!rf?' on':'')+'" id="pk-m-qr" aria-pressed="'+(!rf)+'"><b>Opsi B · Tanpa RFID: scan QR NIP</b><span>Packer scan QR di kartu ID (atau stiker) dengan kamera tablet atau scanner genggam di mesin. QR berisi NIP, jadi tidak ada yang diketik: tidak salah ketik dan tidak bisa mengetik NIP teman.</span><span class="pk-need">Perlu: tablet atau scanner USB di mesin, dan QR dicetak dari NIP (bagian 7). Kartu bisa dipinjamkan, karena itu sesi dicocokkan dengan absensi sidik jari (bagian 3).</span></button>'+
       '</div>';
     h += '<div class="row" style="margin-top:12px">';
-    if(rf){
-      h += '<div class="field"><label for="pk-card">Kartu (simulasi tap)</label><select id="pk-card">'+cardOpts+'</select></div><div class="field"><label for="pk-pid">Pembaca di mesin</label><select id="pk-pid">'+mcOpts+'</select></div>';
-    } else {
-      h += '<div class="field"><label for="pk-pid">Mesin</label><select id="pk-pid">'+mcOpts+'</select></div><div class="field" style="flex:1 1 220px"><label for="pk-nips">NIP (boleh beberapa: pisahkan koma, spasi, atau baris)</label><textarea id="pk-nips" rows="2" placeholder="10021 10022 10023">'+esc(PKU.nips)+'</textarea></div>';
-    }
-    h += '<div class="field"><label for="pk-t">Jam</label><input type="time" id="pk-t" value="'+esc(PKU.t)+'"></div><button class="primary" id="pk-go">'+(rf?'Tap kartu':'Catat masuk')+'</button></div>';
-    h += '<div class="muted" style="font-size:.76rem">'+(rf?'Tap lagi di mesin lain = pindah: sesi lama berhenti pada jam itu dan sesi baru mulai. Tap lagi di mesin yang sama = keluar.':'Mengetik NIP orang yang sudah ada di mesin lain = pindah. NIP orang yang sedang di mesin ini = keluar.')+' Jam diisi otomatis; ubah untuk mencoba kasus pindah di tengah shift.</div>';
+    h += '<div class="field"><label for="pk-card">'+(rf?'Kartu (simulasi tap)':'Kartu QR (simulasi scan)')+'</label><select id="pk-card">'+cardOpts+'</select></div><div class="field"><label for="pk-pid">'+(rf?'Pembaca di mesin':'Scanner di mesin')+'</label><select id="pk-pid">'+mcOpts+'</select></div>';
+    h += '<div class="field"><label for="pk-t">Jam</label><input type="time" id="pk-t" value="'+esc(PKU.t)+'"></div><button class="primary" id="pk-go">'+(rf?'Tap kartu':'Scan QR')+'</button></div>';
+    h += '<div class="muted" style="font-size:.76rem">'+(rf?'Tap lagi di mesin lain = pindah: sesi lama berhenti pada jam itu dan sesi baru mulai. Tap lagi di mesin yang sama = keluar.':'Scan QR orang yang sudah ada di mesin lain = pindah. Scan lagi di mesin yang sama = keluar.')+' Jam diisi otomatis; ubah untuk mencoba kasus pindah di tengah shift.</div>';
     if(PKU.err) h += '<div class="msg crit">✕ '+esc(PKU.err)+'</div>';
     if(PKU.msg) h += '<div class="msg ok">'+esc(PKU.msg)+'</div>';
     h += '</div>';
     // 2 sesi
+    var attRows = pkAttRows(d, n), AS = pkAttSummary(d, n), excOpen = AS.exc.filter(function(x){ return !x.done; }).length;
     var ses = pkSes(d, n).sort(function(a,b){ return (a.pid<b.pid?-1:a.pid>b.pid?1:0) || a.in-b.in; });
     h += '<div class="jdw-card"><h3>2 · Siapa di mesin mana, shift '+n+' · '+d+'</h3>';
-    if(!ses.length) h += '<p class="muted" style="font-size:.8rem;margin:6px 0 0">Belum ada packer tercatat di shift ini. Catat lewat bagian 1, atau isi contoh di bagian 6.</p>';
-    else h += '<div class="tablewrap"><table><tr><th>Mesin</th><th>Nama</th><th>NIP</th><th>Masuk</th><th>Keluar</th><th>Cara</th><th></th></tr>'+ses.map(function(s){
+    if(!ses.length) h += '<p class="muted" style="font-size:.8rem;margin:6px 0 0">Belum ada packer tercatat di shift ini. Catat lewat bagian 1, atau isi contoh di bagian 7.</p>';
+    else h += '<div class="tablewrap"><table><tr><th>Mesin</th><th>Nama</th><th>NIP</th><th>Masuk</th><th>Keluar</th><th>Cara</th>'+(attRows.length?'<th>Absensi</th>':'')+'<th></th></tr>'+ses.map(function(s){
       return '<tr><td class="mono"><b>'+esc(pkMcName(s.pid))+'</b></td><td>'+esc(s.nama)+'</td><td class="mono">'+esc(s.nip)+'</td>'+
         '<td><input type="time" class="pk-ti" data-id="'+s.id+'" data-f="in" value="'+pkHM(s.in)+'"></td>'+
         '<td><input type="time" class="pk-ti" data-id="'+s.id+'" data-f="out" value="'+(s.out!=null?pkHM(s.out):'')+'">'+(s.out==null?' <span class="tag info">masih di mesin</span>':'')+'</td>'+
-        '<td><span class="tag">'+(s.src==="rfid"?'RFID':(s.src==="nip"?'NIP':(s.src==="terminal"?'terminal':'koreksi')))+'</span></td><td><button class="small pk-del" data-id="'+s.id+'">Hapus</button></td></tr>';
+        '<td><span class="tag">'+(s.src==="rfid"?'RFID':(s.src==="qr"?'QR':(s.src==="manual"?'manual':(s.src==="nip"?'NIP ketik':(s.src==="terminal"?'terminal':'koreksi')))))+'</span></td>'+(attRows.length?'<td>'+pkAttTag(pkChk(s, attRows), s)+'</td>':'')+'<td><button class="small pk-del" data-id="'+s.id+'">Hapus</button></td></tr>';
     }).join("")+'</table></div><p class="muted" style="font-size:.76rem;margin:8px 0 0">Jam bisa dikoreksi langsung (lupa tap, salah mesin). Koreksi ditandai di kolom Cara. Sesi yang belum ditutup berakhir otomatis di akhir shift.</p>';
     h += '</div>';
-    // 3 hitungan
+    // 3 absensi
+    h += '<div class="jdw-card"><h3>3 · Cocokkan dengan absensi sidik jari</h3><p class="muted" style="font-size:.78rem;margin:2px 0 8px">Tempel data absensi (NIP, jam masuk, jam pulang) atau unggah file Excel / CSV dari mesin absensi. Untuk Excel, sheet bernama "Shift 1", "Shift 2", atau "Shift 3" dipakai sesuai shift yang dilihat; kalau tidak ada, sheet pertama. Sesi yang cocok lolos otomatis; admin hanya mengecek yang janggal.</p>';
+    h += '<div class="row" style="align-items:flex-end"><div class="field" style="flex:1 1 260px"><label for="pk-att">Data absensi shift ini</label><textarea id="pk-att" rows="3" placeholder="NIP;masuk;pulang&#10;10021;06:55;15:05">'+esc(PKU.att)+'</textarea></div><button class="primary" id="pk-att-go">Impor absensi</button><div class="field"><label for="pk-att-file">atau file Excel / CSV</label><input type="file" id="pk-att-file" accept=".xlsx,.xls,.csv,.txt,text/csv,text/plain"></div><button id="pk-att-demo">Isi contoh absensi</button>'+(attRows.length?'<button id="pk-att-clr">Hapus absensi shift ini</button>':'')+'</div>';
+    if(!attRows.length) h += '<div class="msg" style="margin-top:8px">Belum ada data absensi untuk shift ini. Output tetap bisa dibagi dan disiapkan; cocokkan setelah data absensi ditarik.</div>';
+    else {
+      h += '<div class="pk-list" style="margin-top:10px"><span class="chip">'+attRows.length+' orang di absensi</span><span class="chip">✓ cocok otomatis: '+AS.ok+' sesi</span><span class="chip">perlu dicek: '+AS.exc.length+' sesi'+(AS.chk?' ('+AS.chk+' sudah dicek)':'')+'</span>'+(AS.absent.length?'<span class="chip">hadir tanpa sesi di mesin: '+AS.absent.length+'</span>':'')+'</div>';
+      if(AS.exc.length) h += '<div class="tablewrap" style="margin-top:8px"><table><tr><th>Mesin</th><th>Nama</th><th>NIP</th><th>Sesi di mesin</th><th>Masalah</th><th></th></tr>'+AS.exc.map(function(r){ var s = r.s; return '<tr'+(r.done?' style="opacity:.55"':'')+'><td class="mono"><b>'+esc(pkMcName(s.pid))+'</b></td><td>'+esc(s.nama)+'</td><td class="mono">'+esc(s.nip)+'</td><td class="mono">'+pkHM(s.in)+'–'+pkHM(pkSesEnd(s))+'</td><td><span class="tag warn">'+esc(r.msg)+'</span></td><td><button class="small pk-chk" data-id="'+s.id+'">'+(r.done?'Buka lagi':'Sudah dicek')+'</button></td></tr>'; }).join("")+'</table></div>';
+      else h += '<div class="msg ok" style="margin-top:8px">Semua sesi cocok dengan absensi.</div>';
+      if(AS.absent.length) h += '<div class="muted" style="font-size:.78rem;margin-top:8px">Hadir di absensi tapi tidak ada sesi di mesin (cek kalau mereka seharusnya packer): '+AS.absent.map(function(a){ return esc(pkName(a.nip) || a.nip); }).join(", ")+'.</div>';
+    }
+    h += '</div>';
+    // 4 hitungan
     var mcs = pkMachines(d, n);
-    h += '<div class="jdw-card"><h3>3 · Output mesin (dari TS) dan bagian per orang</h3>';
+    h += '<div class="jdw-card"><h3>4 · Output mesin (dari TS) dan bagian per orang</h3>';
     if(!mcs.length) h += '<p class="muted" style="font-size:.8rem;margin:6px 0 0">Belum ada output atau packer di shift ini.</p>';
     var bad = 0;
     mcs.forEach(function(pid){
@@ -4453,20 +4524,22 @@
     h += '</div>';
     // 4 daftar SAP
     var rows = pkRows(d, n), ok = PKOK[d+"|"+n];
-    h += '<div class="jdw-card"><h3>4 · Daftar untuk SAP (admin tinggal cek)</h3><p class="muted" style="font-size:.78rem;margin:2px 0 8px">Urutan sama dengan input di SAP: mesin dan job ID dulu, lalu total output, lalu nama. Harga per carton dan cost center tetap dari SAP.</p>';
+    h += '<div class="jdw-card"><h3>5 · Daftar untuk SAP (admin tinggal cek)</h3><p class="muted" style="font-size:.78rem;margin:2px 0 8px">Urutan sama dengan input di SAP: mesin dan job ID dulu, lalu total output, lalu nama. Harga per carton dan cost center tetap dari SAP.</p>';
     if(!rows.length) h += '<div class="muted" style="font-size:.8rem">Belum ada baris. Perlu output TS dan packer tercatat.</div>';
     else {
       h += '<div class="tablewrap"><table><tr><th>Mesin · job ID</th><th>NIP</th><th>Nama</th><th>CT</th></tr>'+rows.map(function(r){ return '<tr><td>'+esc(r.job)+'</td><td class="mono">'+esc(r.nip)+'</td><td>'+esc(r.nama)+'</td><td class="mono"><b>'+pkFmt(r.ct)+'</b></td></tr>'; }).join("")+'</table></div>';
-      h += '<div class="row" style="margin-top:10px;align-items:center"><button id="pk-copy">'+(PKU.copied && Date.now()-PKU.copied<2500?'Tersalin ✓':'Salin sebagai tabel')+'</button><button class="'+(ok?'':'primary')+'" id="pk-ok">'+(ok?'Batalkan persetujuan':'Setujui daftar shift ini')+'</button>'+(ok?'<span class="tag ok">disetujui '+new Date(ok).toLocaleString("id-ID")+'</span>':'')+(bad?'<span class="tag warn">'+bad+' mesin perlu dicek sebelum disetujui</span>':'')+'</div>';
+      h += '<div class="row" style="margin-top:10px;align-items:center"><button id="pk-copy">'+(PKU.copied && Date.now()-PKU.copied<2500?'Tersalin ✓':'Salin sebagai tabel')+'</button><button class="'+(ok?'':'primary')+'" id="pk-ok">'+(ok?'Batalkan persetujuan':'Setujui daftar shift ini')+'</button>'+(ok?'<span class="tag ok">disetujui '+new Date(ok).toLocaleString("id-ID")+'</span>':'')+(bad?'<span class="tag warn">'+bad+' mesin perlu dicek sebelum disetujui</span>':'')+(excOpen?'<span class="tag warn">'+excOpen+' sesi belum dicek terhadap absensi</span>':'')+'</div>';
       h += '<div class="muted" style="font-size:.74rem;margin-top:6px">Pembulatan belum ditetapkan: angka ditampilkan satu desimal. Aturan pembulatan mengikuti kesepakatan dengan bagian upah.</div>';
     }
     h += '</div>';
     // 5 aturan
-    h += '<div class="jdw-card"><h3>5 · Aturan hitung</h3><ol style="margin:6px 0 0 18px;padding:0;font-size:.82rem;display:flex;flex-direction:column;gap:3px"><li>Output mesin per job ID dan shift diambil dari TS (jumlah carton per TS, bisa diedit; palet yang tidak penuh di akhir shift memakai TS tersendiri per shift).</li><li>Shift dibagi menjadi rentang waktu pada setiap jam ada yang masuk atau keluar.</li><li>Bagian output sebuah rentang = lamanya rentang ÷ lama shift × output mesin.</li><li>Bagian itu dibagi rata ke orang yang ada di mesin pada rentang itu. Orang yang pindah hanya mendapat dari rentang ia berada di mesin itu; yang tetap tinggal mendapat tambahan dari rentang ia bekerja tanpa dia.</li><li>Jumlah semua orang di mesin = output TS mesin. Rentang tanpa packer ditandai, tidak dibagi diam-diam.</li><li>SAP menghitung upah: harga per carton job ID × CT, dan cost center.</li></ol></div>';
+    h += '<div class="jdw-card"><h3>6 · Aturan hitung</h3><ol style="margin:6px 0 0 18px;padding:0;font-size:.82rem;display:flex;flex-direction:column;gap:3px"><li>Output mesin per job ID dan shift diambil dari TS (jumlah carton per TS, bisa diedit; palet yang tidak penuh di akhir shift memakai TS tersendiri per shift).</li><li>Shift dibagi menjadi rentang waktu pada setiap jam ada yang masuk atau keluar.</li><li>Bagian output sebuah rentang = lamanya rentang ÷ lama shift × output mesin.</li><li>Bagian itu dibagi rata ke orang yang ada di mesin pada rentang itu. Orang yang pindah hanya mendapat dari rentang ia berada di mesin itu; yang tetap tinggal mendapat tambahan dari rentang ia bekerja tanpa dia.</li><li>Jumlah semua orang di mesin = output TS mesin. Rentang tanpa packer ditandai, tidak dibagi diam-diam.</li><li>Sesi dicocokkan dengan absensi sidik jari. Yang cocok lolos otomatis; yang tidak ada di absensi atau di luar jam hadir ditandai untuk dicek admin.</li><li>SAP menghitung upah: harga per carton job ID × CT, dan cost center.</li></ol></div>';
     // 6 daftar packer
-    h += '<div class="jdw-card"><h3>6 · Daftar packer (NIP dan nama)</h3><p class="muted" style="font-size:.78rem;margin:2px 0 8px">Dipakai untuk membaca NIP dari kartu atau ketikan. Di lapangan dari data karyawan; di simulasi diisi di sini.</p>'+
+    h += '<div class="jdw-card"><h3>7 · Daftar packer (NIP dan nama)</h3><p class="muted" style="font-size:.78rem;margin:2px 0 8px">Dipakai untuk membaca NIP dari QR (atau kartu RFID). Di lapangan dari data karyawan; di simulasi diisi di sini.</p>'+
       '<div class="row"><div class="field"><label for="pk-nn">NIP</label><input type="text" id="pk-nn" value="'+esc(PKU.nn)+'" style="width:110px"></div><div class="field"><label for="pk-nm">Nama</label><input type="text" id="pk-nm" value="'+esc(PKU.nm)+'" style="width:200px"></div><button id="pk-add">Tambah</button><button id="pk-demo" class="primary">Isi contoh packer dan sesi shift ini</button>'+(PKM.some(function(p){ return p.demo; }) || PKS.some(function(s){ return s.demo; })?'<button id="pk-clr">Hapus contoh</button>':'')+'</div>';
     h += PKM.length ? '<div class="pk-list">'+PKM.map(function(p){ return '<span class="chip">'+esc(p.nama)+' · '+esc(p.nip)+' <a href="#packer" class="pk-rm" data-nip="'+esc(p.nip)+'" aria-label="Hapus '+esc(p.nama)+'">×</a></span>'; }).join("")+'</div>' : '<div class="muted" style="font-size:.8rem">Belum ada packer.</div>';
+    if(PKM.length) h += '<div class="row" style="margin-top:8px"><button id="pk-badge">'+(PKU.badges?'Sembunyikan kartu QR':'Tampilkan kartu QR (untuk dicetak)')+'</button></div>';
+    if(PKU.badges && PKM.length) h += '<div class="pk-badges">'+PKM.slice(0, 24).map(function(p){ return '<div class="pk-badge">'+qrSvg(p.nip, "M")+'<b>'+esc(p.nama)+'</b><span class="mono">'+esc(p.nip)+'</span></div>'; }).join("")+'</div><div class="muted" style="font-size:.76rem;margin-top:6px">QR berisi NIP saja. Cetak di kartu ID atau stiker; kamera tablet atau scanner genggam membacanya.</div>';
     h += '</div>';
     A.innerHTML = h;
     var on = function(sel, ev, fn){ var e = A.querySelector(sel); if(e) e.addEventListener(ev, fn); };
@@ -4474,7 +4547,7 @@
     on("#pk-d", "change", function(){ if(this.value){ PKU.d = this.value; PKU.t = ""; PKU.msg = ""; PKU.err = ""; renderPacker(true); } });
     on("#pk-n", "change", function(){ PKU.n = +this.value; PKU.t = ""; PKU.msg = ""; PKU.err = ""; renderPacker(true); });
     on("#pk-m-rfid", "click", function(){ PKU.mode = "rfid"; PKU.msg = ""; PKU.err = ""; renderPacker(true); });
-    on("#pk-m-nip", "click", function(){ PKU.mode = "nip"; PKU.msg = ""; PKU.err = ""; renderPacker(true); });
+    on("#pk-m-qr", "click", function(){ PKU.mode = "qr"; PKU.msg = ""; PKU.err = ""; renderPacker(true); });
     on("#pk-card", "change", function(){ PKU.card = this.value; });
     on("#pk-pid", "change", function(){ PKU.pid = this.value; });
     on("#pk-t", "change", function(){ PKU.t = this.value; });
@@ -4482,15 +4555,8 @@
     on("#pk-go", "click", function(){
       PKU.msg = ""; PKU.err = "";
       var ts = pkAt(d, n, ($("#pk-t")||{}).value || PKU.t), pid = ($("#pk-pid")||{}).value || PKU.pid; PKU.pid = pid;
-      if(PKU.mode==="rfid"){
-        var r = pkIn(($("#pk-card")||{}).value || "", pid, ts, "rfid");
-        if(r.err) PKU.err = r.err; else PKU.msg = r.ok;
-      } else {
-        var list = String(($("#pk-nips")||{}).value||"").split(/[\s,;]+/).filter(Boolean), ms = [], es = [];
-        if(!list.length) es.push("Isi minimal satu NIP.");
-        list.forEach(function(k){ var r = pkIn(k, pid, ts, "nip"); if(r.err) es.push(r.err); else ms.push(r.ok); });
-        PKU.err = es.join(" "); PKU.msg = ms.join(" "); if(!es.length) PKU.nips = "";
-      }
+      var r = pkIn(($("#pk-card")||{}).value || "", pid, ts, PKU.mode);
+      if(r.err) PKU.err = r.err; else PKU.msg = r.ok;
       buzz(!PKU.err); rer();
     });
     Array.prototype.forEach.call(A.querySelectorAll(".pk-ti"), function(e){
@@ -4522,6 +4588,36 @@
       PKM.push({ nip:nip, nama:nm }); PKU.nn = ""; PKU.nm = ""; PKU.err = ""; PKU.msg = nm+" ditambahkan."; rer();
     });
     Array.prototype.forEach.call(A.querySelectorAll(".pk-rm"), function(e){ e.addEventListener("click", function(ev){ ev.preventDefault(); var nip = this.dataset.nip; if(PKS.some(function(s){ return s.nip===nip; })){ PKU.err = "NIP "+nip+" masih punya sesi tercatat; hapus sesinya dulu."; PKU.msg = ""; return rer(); } PKM = PKM.filter(function(p){ return p.nip!==nip; }); rer(); }); });
+    on("#pk-att", "input", function(){ PKU.att = this.value; });
+    on("#pk-att-go", "click", function(){ var r = pkAttImport(PKU.att, d, n); PKU.err = r.ok ? "" : "Tidak ada baris yang terbaca. Format: NIP; jam masuk; jam pulang (contoh 10021;06:55;15:05)."; PKU.msg = r.ok ? r.ok+" orang masuk ke data absensi"+(r.skip?" ("+r.skip+" baris dilewati)":"")+"." : ""; if(r.ok) PKU.att = ""; rer(); });
+    on("#pk-att-file", "change", function(){
+      var f = this.files && this.files[0]; if(!f) return;
+      if(/\.(xlsx|xls)$/i.test(f.name)){
+        readFileWb(f, function(wb, err){
+          if(!wb){ PKU.err = err || "File tidak bisa dibaca."; PKU.msg = ""; return rer(); }
+          var nm = wb.SheetNames.filter(function(x){ return new RegExp("shift\\s*"+n+"(?!\\d)", "i").test(x); })[0] || wb.SheetNames[0];
+          var A = window.XLSX.utils.sheet_to_json(wb.Sheets[nm], { header:1, raw:false, defval:"", blankrows:false }), hi = -1, C = {};
+          for(var i=0;i<Math.min(A.length, 10);i++){
+            var low = (A[i]||[]).map(function(c){ return String(c==null?"":c).trim().toLowerCase(); });
+            var a = low.findIndex(function(c){ return /^nip/.test(c); }), b = low.findIndex(function(c){ return /masuk|^in$|jam in|check.?in/.test(c); }), c2 = low.findIndex(function(c){ return /pulang|keluar|^out$|jam out|check.?out/.test(c); });
+            if(a>=0 && b>=0 && c2>=0){ hi = i; C = { a:a, b:b, c:c2 }; break; }
+          }
+          if(hi<0){ PKU.err = "Kolom NIP, Masuk, dan Pulang tidak ditemukan di sheet \""+nm+"\"."; PKU.msg = ""; return rer(); }
+          var tmn = function(v){ var m = /(\d{1,2}):(\d{2})/.exec(String(v==null?"":v)); return m ? m[1]+":"+m[2] : ""; }, lines = [];
+          for(var r=hi+1;r<A.length;r++){ var R = A[r]||[], nip = String(R[C.a]==null?"":R[C.a]).trim(); if(nip) lines.push(nip+";"+tmn(R[C.b])+";"+tmn(R[C.c])); }
+          var res = pkAttImport(lines.join("\n"), d, n);
+          PKU.err = res.ok ? "" : "Tidak ada baris yang terbaca di sheet \""+nm+"\".";
+          PKU.msg = res.ok ? res.ok+" orang diimpor dari sheet \""+nm+"\""+(res.skip?" ("+res.skip+" baris dilewati)":"")+"." : "";
+          rer();
+        });
+        return;
+      }
+      var fr = new FileReader(); fr.onload = function(){ PKU.att = String(fr.result||""); rer(); }; fr.readAsText(f);
+    });
+    on("#pk-att-demo", "click", function(){ PKU.msg = pkAttDemo(d, n); PKU.err = ""; rer(); });
+    on("#pk-att-clr", "click", function(){ ATT = ATT.filter(function(x){ return !(x.d===d && x.sh===n); }); PKU.msg = "Data absensi shift ini dihapus."; PKU.err = ""; rer(); });
+    Array.prototype.forEach.call(A.querySelectorAll(".pk-chk"), function(e){ e.addEventListener("click", function(){ var id = +this.dataset.id; if(PKCHK[id]) delete PKCHK[id]; else PKCHK[id] = Date.now(); rer(); }); });
+    on("#pk-badge", "click", function(){ PKU.badges = PKU.badges ? 0 : 1; rer(); });
     on("#pk-demo", "click", function(){ var m = pkDemo(); if(/belum ada\.$/.test(m)){ PKU.err = m; PKU.msg = ""; } else { PKU.err = ""; PKU.msg = m; } renderAll(); });
     on("#pk-clr", "click", function(){ PKS = PKS.filter(function(s){ return !s.demo; }); PRODO = PRODO.filter(function(r){ return !r.pkd; }); PKM = PKM.filter(function(p){ return !p.demo || PKS.some(function(s){ return s.nip===p.nip; }); }); PKU.msg = "Data contoh packer dihapus."; PKU.err = ""; renderAll(); });
   }
@@ -4541,12 +4637,12 @@
     s.out = ts; s.src = s.src==="koreksi" ? "koreksi" : s.src;
     return { ok:nama+" clock out dari "+pkMcName(pid)+" pukul "+pkHM(ts)+" (di mesin "+pkDur(s.out-s.in)+")." };
   }
-  function pkTermDo(raw){
+  function pkTermDo(raw, src2){
     var mc = pkTermMc(); if(!mc) return;
     var sh = autoShift(), ts = Date.now(), list = String(raw||"").split(/[\s,;]+/).filter(Boolean), ms = [], es = [], inf = [];
-    if(!list.length){ PKT.err = "Isi NIP atau tap kartu."; PKT.msg = ""; PKT.info = ""; return; }
+    if(!list.length){ PKT.err = "Scan QR di kartu ID."; PKT.msg = ""; PKT.info = ""; return; }
     list.forEach(function(k){
-      var r = PKT.tab==="in" ? pkIn(k, mc.id, ts, "terminal", sh.d, sh.n) : pkOutS(k, mc.id, ts, sh.d, sh.n);
+      var r = PKT.tab==="in" ? pkIn(k, mc.id, ts, src2||"qr", sh.d, sh.n) : pkOutS(k, mc.id, ts, sh.d, sh.n);
       if(r.err) es.push(r.err); else if(r.info) inf.push(r.info); else ms.push(r.ok);
     });
     PKT.msg = ms.join(" "); PKT.err = es.join(" "); PKT.info = inf.join(" "); PKT.at = Date.now();
@@ -4569,29 +4665,40 @@
     h += '<div class="pt-top"><div><span class="eyebrow">Terminal mesin</span><h1 class="pt-mc">'+esc(mc.name)+'</h1><div class="muted" style="font-size:.9rem">Sedang jalan: '+(sku ? '<b>SKU '+esc(sku)+'</b>'+(desc?' · '+esc(desc):'') : 'belum ada data jadwal')+'</div></div>'+
       '<div class="pt-clock"><div class="mono pt-time" id="pt-clock">'+new Date().toLocaleTimeString("en-GB")+'</div><div class="muted" style="font-size:.82rem">Shift '+sh.n+' · '+SH_JAM[sh.n]+' · '+sh.d+'</div></div></div>';
     h += '<div class="pt-tabs" role="tablist"><button role="tab" id="pt-tab-in" aria-selected="'+tin+'" class="'+(tin?'on':'')+'">Clock in</button><button role="tab" id="pt-tab-out" aria-selected="'+(!tin)+'" class="'+(!tin?'on':'')+'">Clock out</button></div>';
-    h += '<div class="panel pt-panel"><p class="muted" style="margin:0 0 8px;font-size:.88rem">'+(tin ? 'Tap kartu ID atau ketik NIP, lalu Enter. Kalau Anda masih tercatat di mesin lain, Anda otomatis dipindahkan ke mesin ini.' : 'Tap kartu ID atau ketik NIP untuk selesai di mesin ini, atau tekan tombol Clock out di samping nama Anda.')+'</p>'+
-      '<div class="row" style="align-items:stretch;flex-wrap:nowrap"><input type="text" id="pt-nip" class="pt-in" inputmode="numeric" autocomplete="off" placeholder="NIP / tap kartu" style="flex:1 1 auto" aria-label="NIP"><button class="primary pt-go" id="pt-go">'+(tin?'Clock in':'Clock out')+'</button></div>';
+    h += '<div class="panel pt-panel"><p class="muted" style="margin:0 0 10px;font-size:.88rem">'+(tin ? 'Scan QR di kartu ID Anda. Kalau Anda masih tercatat di mesin lain, Anda otomatis dipindahkan ke mesin ini.' : 'Scan QR di kartu ID untuk selesai di mesin ini, atau tekan Clock out di samping nama Anda.')+'</p>'+
+      '<div class="pt-scan"><div class="pt-vf" id="pt-vf">'+(PKT.show ? qrSvg(PKT.show, "M") : 'Arahkan QR kartu ID ke sini')+'</div>'+
+      '<div style="flex:1 1 240px;display:flex;flex-direction:column;gap:8px"><button class="primary pt-go" id="pt-cam" style="padding:14px 16px;font-size:1.05rem">Buka kamera scan QR</button><div class="muted" style="font-size:.8rem">Atau pakai scanner genggam: cukup scan, tidak perlu menekan apa pun. Mengetik NIP tidak diterima di terminal ini.</div>'+
+      '<details><summary class="muted" style="font-size:.76rem;cursor:pointer">Input manual (khusus supervisor)</summary><div class="row" style="margin-top:6px;flex-wrap:nowrap"><input type="text" id="pt-man" inputmode="numeric" autocomplete="off" placeholder="NIP" style="flex:1 1 auto" aria-label="NIP manual"><button id="pt-man-go">Catat manual</button></div></details></div></div>'+
+      '<input type="text" id="pt-nip" inputmode="none" autocomplete="off" aria-label="Scanner genggam" style="position:absolute;opacity:0;width:1px;height:1px;left:-9999px">';
     if(PKT.err) h += '<div class="pt-res bad" role="alert">✕ '+esc(PKT.err)+'</div>';
     if(PKT.info) h += '<div class="pt-res info">'+esc(PKT.info)+'</div>';
     if(PKT.msg) h += '<div class="pt-res good" role="status">✓ '+esc(PKT.msg)+(tin?' Selamat bekerja.':'')+'</div>';
     h += '</div>';
     h += '<div class="panel pt-panel"><h3>Di mesin ini sekarang ('+on.length+')</h3>'+(on.length ? '<div class="tablewrap"><table><tr><th>Nama</th><th>NIP</th><th>Clock in</th><th>Di mesin</th>'+(tin?'':'<th></th>')+'</tr>'+on.map(function(s){
       return '<tr><td><b>'+esc(s.nama)+'</b></td><td class="mono">'+esc(s.nip)+'</td><td class="mono">'+pkHM(s.in)+'</td><td class="mono">'+pkDur(Date.now()-s.in)+'</td>'+(tin?'':'<td><button class="pt-outb" data-nip="'+esc(s.nip)+'">Clock out</button></td>')+'</tr>'; }).join("")+'</table></div>' : '<p class="muted" style="margin:6px 0 0;font-size:.88rem">Belum ada yang clock in di mesin ini pada shift ini.</p>')+'</div>';
-    if(PKM.length) h += '<div class="panel pt-panel"><h3>Simulasi tap kartu <span class="tag">hanya untuk demo</span></h3><p class="muted" style="margin:2px 0 8px;font-size:.78rem">Di lapangan pembaca RFID mengetik NIP seperti keyboard. Di sini klik nama untuk meniru tap kartu pada tab yang sedang aktif.</p><div class="pk-list" style="margin-top:0">'+PKM.slice(0, 24).map(function(p){ return '<button class="chip pt-sim" data-nip="'+esc(p.nip)+'">'+esc(p.nama)+'</button>'; }).join("")+'</div></div>';
-    else h += '<div class="msg warn">Daftar packer masih kosong. Isi di <a href="#packer">Output packer</a>, bagian 6.</div>';
+    if(PKM.length) h += '<div class="panel pt-panel"><h3>Simulasi scan QR <span class="tag">hanya untuk demo</span></h3><p class="muted" style="margin:2px 0 8px;font-size:.78rem">Di lapangan packer scan QR di kartu ID. Di sini klik nama untuk meniru scan pada tab yang sedang aktif.</p><div class="pk-list" style="margin-top:0">'+PKM.slice(0, 24).map(function(p){ return '<button class="chip pt-sim" data-nip="'+esc(p.nip)+'">'+esc(p.nama)+'</button>'; }).join("")+'</div></div>';
+    else h += '<div class="msg warn">Daftar packer masih kosong. Isi di <a href="#packer">Output packer</a>, bagian 7.</div>';
     h += '<p class="muted" style="font-size:.74rem;margin-top:12px"><a href="#terminal">Pilih mesin lain</a> (khusus demo; di lapangan tautan ini tidak ditampilkan) · <a href="#packer">Lihat hasil per orang</a></p>';
     A.innerHTML = h;
     var q = function(sel){ return A.querySelector(sel); };
-    var go = function(raw){ pkTermDo(raw); flush(); renderTerminal(true); setTimeout(function(){ if(Date.now()-PKT.at>=6000){ PKT.msg = ""; PKT.err = ""; PKT.info = ""; renderTerminal(true); } }, 6100); };
+    var go = function(raw, src){ pkTermDo(raw, src); flush(); renderTerminal(true); setTimeout(function(){ if(Date.now()-PKT.at>=6000){ PKT.msg = ""; PKT.err = ""; PKT.info = ""; renderTerminal(true); } }, 6100); };
     q("#pt-tab-in").addEventListener("click", function(){ PKT.tab = "in"; PKT.msg = ""; PKT.err = ""; PKT.info = ""; renderTerminal(true); });
     q("#pt-tab-out").addEventListener("click", function(){ PKT.tab = "out"; PKT.msg = ""; PKT.err = ""; PKT.info = ""; renderTerminal(true); });
-    q("#pt-go").addEventListener("click", function(){ go(q("#pt-nip").value); });
-    q("#pt-nip").addEventListener("keydown", function(e){ if(e.key==="Enter"){ e.preventDefault(); go(this.value); } });
-    Array.prototype.forEach.call(A.querySelectorAll(".pt-sim, .pt-outb"), function(b){ b.addEventListener("click", function(){ go(this.dataset.nip); }); });
-    try{ q("#pt-nip").focus(); }catch(e){}
+    q("#pt-cam").addEventListener("click", function(){ openCam("Scan QR kartu ID", "Arahkan QR di kartu ke kamera.", function(text){ go(String(text||"").trim(), "qr"); }); });
+    q("#pt-man-go").addEventListener("click", function(){ go(q("#pt-man").value, "manual"); });
+    var sc = q("#pt-nip"), t0 = 0;
+    sc.addEventListener("keydown", function(e){
+      if(e.key==="Enter"){ e.preventDefault(); var v = this.value.trim(), dur = Date.now()-t0; this.value = ""; t0 = 0;
+        if(v.length>=3 && dur/v.length<60) go(v, "qr");
+        else { PKT.err = "Ketikan tidak diterima di terminal ini. Scan QR di kartu ID, atau minta supervisor."; PKT.msg = ""; PKT.info = ""; PKT.at = Date.now(); buzz(false); renderTerminal(true); }
+      } else if(!t0) t0 = Date.now();
+    });
+    Array.prototype.forEach.call(A.querySelectorAll(".pt-sim"), function(b){ b.addEventListener("click", function(){ var nip = this.dataset.nip, vf = q("#pt-vf"); if(vf) vf.innerHTML = qrSvg(nip, "M"); setTimeout(function(){ PKT.show = ""; go(nip, "qr"); }, 900); }); });
+    Array.prototype.forEach.call(A.querySelectorAll(".pt-outb"), function(b){ b.addEventListener("click", function(){ go(this.dataset.nip, "qr"); }); });
+    try{ sc.focus(); }catch(e){}
   }
   setInterval(function(){ var e = document.getElementById("pt-clock"); if(e) e.textContent = new Date().toLocaleTimeString("en-GB"); }, 1000);
-  function metaDoc(){ var bs = {}; S.forEach(function(p){ if(p.manual) bs[p.id] = p.manual; }); return { seq:seq, orderSeq:orderSeq, cadSeq:cadSeq, statusBin:bs, returCut:RCUT, gabungTugas:KT, masterOv:MOV, masterTol:TOL_DEFAULT, stokMesin:MSTK, batasRendah:LOW_PCS, shiftAktif:SHIFT, produksiOut:PRODO, returProduksi:RQS, retSeq:retSeq, outstanding:OUTS, outSeq:outSeq, outHari:OUT_DAYS, soProduksi:SOS, jadwal:JDW, skuKarton:SKUK, packerMaster:PKM, packerSesi:PKS, packerOk:PKOK, packerSeq:pkSeq }; }
+  function metaDoc(){ var bs = {}; S.forEach(function(p){ if(p.manual) bs[p.id] = p.manual; }); return { seq:seq, orderSeq:orderSeq, cadSeq:cadSeq, statusBin:bs, returCut:RCUT, gabungTugas:KT, masterOv:MOV, masterTol:TOL_DEFAULT, stokMesin:MSTK, batasRendah:LOW_PCS, shiftAktif:SHIFT, produksiOut:PRODO, returProduksi:RQS, retSeq:retSeq, outstanding:OUTS, outSeq:outSeq, outHari:OUT_DAYS, soProduksi:SOS, jadwal:JDW, skuKarton:SKUK, packerMaster:PKM, packerSesi:PKS, packerOk:PKOK, packerSeq:pkSeq, absensi:ATT, absensiCek:PKCHK }; }
 
   /* ---------- data remote -> state lokal ---------- */
   function rebuildFromRemote(){
@@ -4620,7 +4727,7 @@
     LOG = Object.keys(FB.raw.transaksi).map(function(k){ var d = FB.raw.transaksi[k]; return {
       _id:k, ts:d.ts||0, t:d.waktu, type:d.jenis, id:d.idQr, mat:d.nama, pos:d.bin, qty:d.qty, saldo:d.saldoSetelah, fifo:(d.fifo===null||d.fifo===undefined)?undefined:d.fifo, note:d.catatan, oleh:d.oleh }; });
     LOG.sort(function(a,b){ return (a.ts||0)-(b.ts||0); });
-    if(FB.meta){ seq = Math.max(1, FB.meta.seq||1); orderSeq = Math.max(1, FB.meta.orderSeq||1); cadSeq = Math.max(0, FB.meta.cadSeq||10); RCUT = FB.meta.returCut || {}; KT = FB.meta.gabungTugas || []; MOV = FB.meta.masterOv || {}; MSTK = FB.meta.stokMesin || {}; LOW_PCS = FB.meta.batasRendah!=null ? FB.meta.batasRendah : 300; if(FB.meta.shiftAktif) SHIFT = FB.meta.shiftAktif; PRODO = FB.meta.produksiOut || []; RQS = FB.meta.returProduksi || []; SOS = FB.meta.soProduksi || []; JDW = FB.meta.jadwal || null; SKUK = FB.meta.skuKarton || {}; PKM = FB.meta.packerMaster || []; PKS = FB.meta.packerSesi || []; PKOK = FB.meta.packerOk || {}; pkSeq = Math.max(1, FB.meta.packerSeq||1, PKS.reduce(function(m,s){ return Math.max(m, (s.id||0)+1); }, 1)); applyJadwal(); retSeq = Math.max(1, FB.meta.retSeq||1); OUTS = FB.meta.outstanding || []; outSeq = Math.max(1, FB.meta.outSeq||1); OUT_DAYS = FB.meta.outHari || 2; TOL_DEFAULT = FB.meta.masterTol!=null ? FB.meta.masterTol : 0.02; applyMaster(); if(VIEW==="label") renderMaster(); var bs = FB.meta.statusBin||{}; S.forEach(function(p){ p.manual = bs[p.id] || null; }); }
+    if(FB.meta){ seq = Math.max(1, FB.meta.seq||1); orderSeq = Math.max(1, FB.meta.orderSeq||1); cadSeq = Math.max(0, FB.meta.cadSeq||10); RCUT = FB.meta.returCut || {}; KT = FB.meta.gabungTugas || []; MOV = FB.meta.masterOv || {}; MSTK = FB.meta.stokMesin || {}; LOW_PCS = FB.meta.batasRendah!=null ? FB.meta.batasRendah : 300; if(FB.meta.shiftAktif) SHIFT = FB.meta.shiftAktif; PRODO = FB.meta.produksiOut || []; RQS = FB.meta.returProduksi || []; SOS = FB.meta.soProduksi || []; JDW = FB.meta.jadwal || null; SKUK = FB.meta.skuKarton || {}; PKM = FB.meta.packerMaster || []; PKS = FB.meta.packerSesi || []; PKOK = FB.meta.packerOk || {}; ATT = FB.meta.absensi || []; PKCHK = FB.meta.absensiCek || {}; pkSeq = Math.max(1, FB.meta.packerSeq||1, PKS.reduce(function(m,s){ return Math.max(m, (s.id||0)+1); }, 1)); applyJadwal(); retSeq = Math.max(1, FB.meta.retSeq||1); OUTS = FB.meta.outstanding || []; outSeq = Math.max(1, FB.meta.outSeq||1); OUT_DAYS = FB.meta.outHari || 2; TOL_DEFAULT = FB.meta.masterTol!=null ? FB.meta.masterTol : 0.02; applyMaster(); if(VIEW==="label") renderMaster(); var bs = FB.meta.statusBin||{}; S.forEach(function(p){ p.manual = bs[p.id] || null; }); }
     selCard = keepSel && findCard(keepSel) ? keepSel : null;
     plan = null; lastAlloc = {};
     snapSynced();
