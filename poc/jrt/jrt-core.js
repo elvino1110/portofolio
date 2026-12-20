@@ -871,7 +871,168 @@
   function pickUnit(p, l){
     var from = colLabel(l.b, l.ci), u = l.u;
     takeUnit(l);
-    p.items.push({ su:u.id||"", from:from, n:u.n, tg:u.tg||"", ts:Date.now() });
+    p.items.push({ su:u.id||"", from:from, n:u.n, tg:u.tg||"", ts:Date.now(), qc:qcPickSnap(u.id||"") });
     if(p.items.length >= p.qty) p.status = "done";
     return { from:from, su:u.id||"", n:u.n };
   }
+
+
+  /* ================= QC jumbo roll =================
+     Cek visual 100% per ID roll, sampel lab +-20% per no material per kedatangan, hasil ukur disimpan per ID roll.
+     Data memakai TASKS supaya ikut tersinkron seperti tugas lain:
+       kind "qcr"   = 1 catatan QC per ID roll (visual, sampel, lab, keputusan)
+       kind "qca"   = data kedatangan (nopol, supplier)
+       kind "qcs"   = spek per no material
+       kind "qcchk" = tugas cari / cek ulang roll untuk petugas gudang
+     Keputusan hold / reject / OK SELALU manual oleh QC. Sistem hanya mencari roll terdampak dan memberi peringatan. */
+  var QC_PARAMS = [ { k:"thick", n:"Thickness", u:"mm" }, { k:"tensile", n:"Tensile", u:"N/m" }, { k:"gsm", n:"GSM", u:"g/m2" } ];
+  var QC_FLAGS = ["Bau", "Kontaminasi", "Basah / lembap", "Sobek / rusak", "Core / label bermasalah"];
+  var QC_RATE = 0.2;
+  function qcAll(kind){ return TASKS.filter(function(t){ return t.kind===kind; }); }
+  function qcRec(su){ su = String(su||"").trim().toUpperCase(); for(var i=0;i<TASKS.length;i++){ var t = TASKS[i]; if(t.kind==="qcr" && String(t.su).toUpperCase()===su) return t; } return null; }
+  // id dokumen Firestore tidak boleh berisi '/' (mis. no surat jalan SJ/2026/001)
+  function qcSafeId(x){ return String(x).replace(/[\/#\[\]]/g, "_").replace(/^\.+$/, "_"); }
+  function qcNewRec(su, mat, arr){
+    var r = { kind:"qcr", seq:Date.now()+TASKS.length, id:"QC-"+qcSafeId(su), su:su, mat:mat, arr:arr, status:"qc", vis:null, samp:null, lab:null, disp:"", dispNote:"", dispTs:0, ts:Date.now() };
+    TASKS.push(r); return r;
+  }
+  // buat catatan QC untuk semua ID roll sebuah kedatangan (dari SU yang dibuat admin)
+  function qcEnsureArrival(arr){
+    var n = 0;
+    TASKS.forEach(function(t){ if(!t.kind && (t.arr||"")===arr && !qcRec(t.id)){ qcNewRec(t.id, t.mat, arr); n++; } });
+    return n;
+  }
+  function qcArrivals(){
+    var o = {}, out = [], seen = {};
+    TASKS.forEach(function(t){
+      if(t.kind && t.kind!=="qcr" && t.kind!=="qca") return;
+      var a = t.arr; if(!a) return;
+      if(!o[a]){ o[a] = { arr:a, n:0, tg:t.tg||"" }; out.push(o[a]); }
+      if(t.kind==="qca") return;
+      var key = a+"|"+(t.kind==="qcr" ? t.su : t.id); if(seen[key]) return; seen[key] = 1; o[a].n++;
+    });
+    return out;
+  }
+  function qcArrRec(arr){
+    for(var i=0;i<TASKS.length;i++) if(TASKS[i].kind==="qca" && TASKS[i].arr===arr) return TASKS[i];
+    var a = { kind:"qca", seq:Date.now()+TASKS.length, id:"QCA-"+qcSafeId(arr), arr:arr, nopol:"", supplier:"", sjCount:0, expect:[], status:"qc", ts:Date.now() };
+    TASKS.push(a); return a;
+  }
+  function qcRecsOf(arr){ return TASKS.filter(function(t){ return t.kind==="qcr" && t.arr===arr; }); }
+  function qcMatName(code){ var m = mat(code); return m ? m.name : ""; }
+  // gsm nominal dibaca dari nama no material, mis. "toilet 3 ply 16,8 gsm" -> 16.8
+  function qcGsmNominal(code){ var m = String(qcMatName(code)).match(/(\d+(?:,\d+)?)\s*gsm/i); return m ? parseFloat(m[1].replace(",", ".")) : null; }
+  function qcTypeLabel(code){ var m = mat(code); return m ? m.name : code; }
+
+  /* spek: { thick:[min,max], tensile:[min,max], gsm:[min,max] }  (null = tidak dibatasi) */
+  function qcSpec(code){ for(var i=0;i<TASKS.length;i++) if(TASKS[i].kind==="qcs" && TASKS[i].mat===code) return TASKS[i]; return null; }
+  function qcSetSpec(code, spec){
+    var t = qcSpec(code);
+    if(!t){ t = { kind:"qcs", seq:Date.now()+TASKS.length, id:"QCS-"+code, mat:code, status:"qc", thick:null, tensile:null, gsm:null }; TASKS.push(t); }
+    ["thick","tensile","gsm"].forEach(function(k){ if(spec[k]!==undefined) t[k] = spec[k]; });
+    t.ts = Date.now(); return t;
+  }
+  // angka CONTOH untuk demo (bukan spek asli): gsm +-5% dari nama material, thickness dan tensile rentang generik
+  function qcDemoSpec(){
+    MATS.forEach(function(m){ var g = qcGsmNominal(m.code); qcSetSpec(m.code, { thick:[1.0, 1.6], tensile:[150, null], gsm:g ? [Math.round(g*95)/100, Math.round(g*105)/100] : null }); });
+  }
+  function qcInSpec(v, rng){ if(!rng || v===null || v===undefined || v==="" || isNaN(v)) return null; v = Number(v); if(rng[0]!==null && rng[0]!==undefined && v<rng[0]) return false; if(rng[1]!==null && rng[1]!==undefined && v>rng[1]) return false; return true; }
+  // pembanding saja: bukan keputusan. state: none | nospec | ok | out
+  function qcVerdict(rec){
+    if(!rec || !rec.lab) return { state:"none", out:[] };
+    var sp = qcSpec(rec.mat), out = [], any = false;
+    QC_PARAMS.forEach(function(p){ var r = sp ? qcInSpec(rec.lab.vals[p.k], sp[p.k]) : null; if(r===null) return; any = true; if(r===false) out.push(p.n); });
+    if(!sp || !any) return { state:"nospec", out:[] };
+    return { state: out.length ? "out" : "ok", out:out };
+  }
+  // status ringkas untuk chip. key: none|visnew|visfind|visok|plan|wait|labok|labout|labnospec|hold|reject|release
+  function qcStatus(su){
+    var r = qcRec(su);
+    if(!r) return { key:"none", label:"Belum ada data QC", cls:"dim" };
+    var reW = r.samp && !r.lab ? " · menunggu cek ulang lab" : "";
+    if(r.disp==="hold") return { key:"hold", label:"Hold QC"+reW, cls:"crit" };
+    if(r.disp==="reject") return { key:"reject", label:"Reject QC"+reW, cls:"crit" };
+    if(r.disp==="release") return { key:"release", label:"OK dari QC", cls:"ok" };
+    var v = qcVerdict(r);
+    if(r.lab){ if(v.state==="out") return { key:"labout", label:"Lab di luar spek: "+v.out.join(", ")+" (tunggu keputusan QC)", cls:"warn" }; if(v.state==="ok") return { key:"labok", label:"Lab dalam spek", cls:"ok" }; return { key:"labnospec", label:"Lab terisi (spek belum ada)", cls:"info" }; }
+    if(r.samp && r.samp.ts) return { key:"wait", label:(r.samp.re ? "Menunggu cek ulang lab" : "Menunggu lab"), cls:"warn" };
+    if(r.samp && r.samp.plan) return { key:"plan", label:"Ditunjuk sampel", cls:"info" };
+    if(r.vis) return r.vis.flags && r.vis.flags.length ? { key:"visfind", label:"Temuan visual: "+r.vis.flags.join(", "), cls:"warn" } : { key:"visok", label:"Visual OK", cls:"ok" };
+    return { key:"visnew", label:"Belum dicek visual", cls:"dim" };
+  }
+  function qcTag(su){ var s = qcStatus(su); return '<span class="tag '+s.cls+'">'+esc(s.label)+'</span>'; }
+  // catatan status saat roll diambil produksi, untuk mengukur "diambil sebelum hasil lab keluar"
+  function qcPickSnap(su){ var r = su ? qcRec(su) : null; return r ? qcStatus(su).key : ""; }
+  // peringatan lunak untuk petugas / admin saat TP. Tidak memblokir.
+  function qcWarn(su){
+    var r = qcRec(su); if(!r) return null; var s = qcStatus(su);
+    if(s.key==="hold" || s.key==="reject") return { lvl:"crit", text:"ID roll "+su+" berstatus "+(s.key==="hold" ? "HOLD" : "REJECT")+" dari QC"+(r.dispNote ? " ("+r.dispNote+")" : "")+". Jangan dikirim ke produksi sebelum QC melepas. Tanya QC." };
+    if(s.key==="labout") return { lvl:"warn", text:"Hasil lab ID roll "+su+" di luar spek ("+qcVerdict(r).out.join(", ")+"). Keputusan QC belum ada. Konfirmasi ke QC dulu." };
+    if(s.key==="visfind") return { lvl:"warn", text:"QC mencatat temuan visual di ID roll "+su+": "+r.vis.flags.join(", ")+"." };
+    if(s.key==="wait" || s.key==="plan") return { lvl:"warn", text:"ID roll "+su+" sudah disampel tapi hasil lab belum keluar. Boleh lanjut, tapi roll ini belum terkonfirmasi QC." };
+    return null;
+  }
+  function qcWarnHtml(su){ var w = qcWarn(su); return w ? '<div class="msg show '+w.lvl+'">'+esc(w.text)+'</div>' : ''; }
+  // data ukur roll untuk produksi (kartu data roll). Nilai roll sendiri kalau dites, kalau tidak, rata-rata kedatangan + no material yang sama.
+  function qcRollData(su){
+    var r = qcRec(su); if(!r) return null;
+    var out = { own:!!r.lab, src:"", vals:{}, n:0 };
+    if(r.lab){ out.vals = r.lab.vals; out.src = "diukur di roll ini"; out.n = 1; return out; }
+    var peers = qcRecsOf(r.arr).filter(function(x){ return x.mat===r.mat && x.lab; });
+    if(!peers.length) return null;
+    QC_PARAMS.forEach(function(p){ var xs = peers.map(function(x){ return Number(x.lab.vals[p.k]); }).filter(function(x){ return isFinite(x) && x!==0; }); if(xs.length) out.vals[p.k] = Math.round(xs.reduce(function(a, b){ return a+b; }, 0)/xs.length*100)/100; });
+    out.src = "perkiraan: rata-rata "+peers.length+" roll yang dites dari kedatangan "+r.arr+" (bukan hasil ukur roll ini)"; out.n = peers.length; return out;
+  }
+  function qcRollDataHtml(su){
+    var d = qcRollData(su); if(!d) return '';
+    var sp = qcSpec(qcRec(su).mat);
+    return '<div class="msg show info"><b>Data ukur QC</b> &middot; '+esc(d.src)+'<br>'+QC_PARAMS.map(function(p){ var v = d.vals[p.k]; return v===undefined || v==="" ? '' : esc(p.n)+' <b class="mono">'+v+'</b> '+p.u; }).filter(Boolean).join(' &nbsp;&middot;&nbsp; ')+'</div>';
+  }
+
+  /* sampel: tunjuk ID roll secara acak, min 1 per no material per kedatangan */
+  function qcPlanSamples(arr, rate){
+    rate = rate || QC_RATE; var by = {}, n = 0;
+    qcRecsOf(arr).forEach(function(r){ (by[r.mat] = by[r.mat] || []).push(r); });
+    Object.keys(by).forEach(function(code){
+      var rs = by[code], target = Math.max(1, Math.ceil(rs.length*rate)), have = rs.filter(function(r){ return r.samp; }).length;
+      var pool = rs.filter(function(r){ return !r.samp; });
+      while(have<target && pool.length){ var i = Math.floor(Math.random()*pool.length), r = pool.splice(i, 1)[0]; r.samp = { plan:true, ts:Date.now(), tag:"" }; r.ts = Date.now(); have++; n++; }
+    });
+    return n;
+  }
+  function qcSampleText(su){ var r = qcRec(su), a = r ? qcArrRec(r.arr) : null; return su+" | "+(r ? qcTypeLabel(r.mat) : "")+" | "+(a && a.nopol ? a.nopol : "nopol ?")+" | "+(r ? r.arr : ""); }
+
+  /* roll terdampak: semua ID roll dengan kedatangan + no material yang sama, beserta posisinya sekarang */
+  function qcLocate(su){
+    var l = locateSU(su);
+    if(l) return { where:colLabel(l.b, l.ci), line:l.b.line.id, no:l.b.no, front:l.si===0, above:unitsAbove(l.s, l.k).length, blok:l.si+1, placed:true };
+    var t = taskByIdCode(su);
+    return { where: t ? "transit / booking "+(taskLabel(t)||"") : "transit (belum masuk bin)", line:"~", no:0, front:true, above:0, blok:1, placed:false };
+  }
+  function qcImpact(su){
+    var r = qcRec(su); if(!r) return [];
+    return qcRecsOf(r.arr).filter(function(x){ return x.mat===r.mat; }).map(function(x){ var loc = qcLocate(x.su); return { su:x.su, st:qcStatus(x.su), loc:loc, tested:!!x.lab, sampled:!!(x.samp && x.samp.ts), disp:x.disp }; })
+      .sort(function(a, b){ return a.loc.line<b.loc.line ? -1 : (a.loc.line>b.loc.line ? 1 : (a.loc.no-b.loc.no || a.loc.blok-b.loc.blok || a.loc.above-b.loc.above)); });
+  }
+  function qcMakeCheck(sus, reason, byWho){
+    ID_SEQ++;
+    var rows = sus.map(function(x){ return { su:x, done:false, note:"", ts:0 }; });
+    var t = { kind:"qcchk", seq:Date.now()+ID_SEQ, id:"CK"+String(ID_SEQ).padStart(4, "0"), reason:reason||"", items:rows, status:"open", by:byWho||"QC", ts:Date.now() };
+    TASKS.push(t); return t;
+  }
+  function qcChecks(){ return qcAll("qcchk"); }
+  function qcSetDisp(su, disp, note){ var r = qcRec(su); if(!r) return false; r.disp = disp; r.dispNote = note||""; r.dispTs = Date.now(); return true; }
+  function qcStats(){
+    var recs = qcAll("qcr"), s = { rolls:recs.length, visDone:0, visFind:0, sampled:0, labDone:0, labWait:0, labOut:0, hold:0, oldestWaitH:0, pickedBefore:0, pickedTotal:0 };
+    var now = Date.now();
+    recs.forEach(function(r){
+      if(r.vis){ s.visDone++; if(r.vis.flags && r.vis.flags.length) s.visFind++; }
+      if(r.samp && r.samp.ts) s.sampled++;
+      if(r.lab){ s.labDone++; if(qcVerdict(r).state==="out") s.labOut++; }
+      if(r.samp && r.samp.ts && !r.lab){ s.labWait++; s.oldestWaitH = Math.max(s.oldestWaitH, (now-r.samp.ts)/36e5); }
+      if(r.disp==="hold" || r.disp==="reject") s.hold++;
+    });
+    picks().forEach(function(p){ p.items.forEach(function(it){ if(!it.qc) return; s.pickedTotal++; if(["wait","plan","visnew","visok","visfind"].indexOf(it.qc)>=0) s.pickedBefore++; }); });
+    return s;
+  }
+
