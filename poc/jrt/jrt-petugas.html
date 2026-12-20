@@ -42,7 +42,7 @@
 </head>
 <body>
 <div class="wrap">
-  <nav class="topnav"><a href="jrt-admin.html">Admin</a><a href="jrt-petugas.html" class="on">Petugas (kamera)</a><a href="jrt-master.html">Master data</a><span id="store-st"></span></nav>
+  <nav class="topnav"><a href="jrt-admin.html">Admin</a><a href="jrt-petugas.html" class="on">Petugas (kamera)</a><a href="jrt-qc.html">QC</a><a href="jrt-master.html">Master data</a><span id="store-st"></span></nav>
   <header class="top">
     <span class="eyebrow">Petugas &middot; peletakan jumbo roll</span>
     <h1>Scan SU &rarr; scan lokasi bin</h1>
@@ -104,6 +104,7 @@
   var PT = { step:"su" }, LOG = [];
   var MODE = (function(){ try{ var v = localStorage.getItem("jrt-pt-mode"); if(v) return v; }catch(e){} return (IN_FRAME || !(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) ? "sim" : "cam"; })();
   var TAB = (function(){ try{ return localStorage.getItem("jrt-pt-tab") || "taruh"; }catch(e){ return "taruh"; } })();
+  if(TAB==="qc") TAB = "taruh";
   var MV = { step:"asal" };
   var PK = { step:"list" };
   function setTab(v){ TAB = v; try{ localStorage.setItem("jrt-pt-tab", v); }catch(e){} MV = { step:"asal" }; PK = { step:"list" }; render(); }
@@ -353,6 +354,7 @@
             '<div class="side-wrap">'+sideSvg(c0.b, c0.c, c0.u)+'</div><div class="note" style="margin:0">Kotak oranye tebal = SU yang diambil, garis putus = ID roll di atasnya yang dipindah dulu (depan di kiri).</div>';
         }
         h += err;
+        if(c0 && c0.u.id) h += qcWarnHtml(c0.u.id) + qcRollDataHtml(c0.u.id);
         if(c0){
           if(MODE==="cam") h += '<button type="button" class="primary bigbtn" id="pk-scan-su">Scan SU ke-'+(p.items.length+1)+' dari '+p.qty+'</button>';
           else {
@@ -369,6 +371,7 @@
         }
       } else {
         var l = PK.l;
+        h += (l.u.id ? qcWarnHtml(l.u.id) + qcRollDataHtml(l.u.id) : '');
         h += '<div class="msg show ok">SU '+esc(l.u.id||"tanpa label")+' ('+l.u.n+' roll, masuk '+tgLbl(l.u.tg)+') diambil dari '+colLabel(l.b, l.ci)+'. Sesuai FIFO.'+(l.above && l.above.length ? ' Jangan lupa taruh kembali '+l.above.length+' ID roll yang tadi diangkat.' : '')+'</div>'+err+
           '<button type="button" class="primary bigbtn" id="pk-ok">Konfirmasi, antar ke transit point</button>'+
           '<div class="note" style="margin:0">Tidak perlu scan mesin. Dari transit point barang diteruskan ke produksi.</div>';
@@ -382,6 +385,46 @@
     h += (LOG.length ? '<div class="scanlog">'+LOG.map(esc).join("<br>")+'</div>' : '')+'</div>';
     $("#pt-main").innerHTML = h;
   }
+  /* ================= Cek QC: tugas cari & cek ulang roll dari QC ================= */
+  var QK = { id:"", err:"", ok:"" };
+  function qkById(id){ var c = qcChecks(); for(var i=0;i<c.length;i++) if(c[i].id===id) return c[i]; return null; }
+  function qkFound(code){
+    var ck = qkById(QK.id); if(!ck) return;
+    code = String(code||"").trim().toUpperCase(); logScan("QC", code);
+    var it = null; ck.items.forEach(function(x){ if(!it && !x.done && String(x.su).toUpperCase()===code) it = x; });
+    if(!it){ var any = ck.items.some(function(x){ return String(x.su).toUpperCase()===code; }); QK.err = any ? "ID roll "+code+" sudah ditandai." : "ID roll "+code+" bukan bagian dari tugas "+ck.id+"."; QK.ok = ""; return render(); }
+    it.done = true; it.ts = Date.now(); it.note = "ditemukan";
+    if(ck.items.every(function(x){ return x.done; })) ck.status = "done";
+    saveState(); QK.err = ""; QK.ok = "ID roll "+code+" ditemukan."; render();
+  }
+  function qkNotFound(code){
+    var ck = qkById(QK.id); if(!ck) return;
+    ck.items.forEach(function(x){ if(String(x.su)===code && !x.done){ x.done = true; x.ts = Date.now(); x.note = "tidak ketemu"; } });
+    if(ck.items.every(function(x){ return x.done; })) ck.status = "done";
+    saveState(); QK.err = ""; QK.ok = "ID roll "+code+" dicatat tidak ketemu. QC akan diberi tahu."; render();
+  }
+  function renderQc(){
+    var ck = QK.id ? qkById(QK.id) : null, h = '<div class="pt-card">';
+    var err = QK.err ? '<div class="msg show crit">'+esc(QK.err)+'</div>' : '', ok = QK.ok ? '<div class="msg show ok">'+esc(QK.ok)+'</div>' : '';
+    if(!ck){
+      var open = qcChecks().filter(function(c){ return c.status==="open"; });
+      h += '<p>Tugas cari dan cek ulang roll dari QC. Pilih tugas yang dikerjakan:</p>'+
+        (open.length ? open.map(function(c){ var d = c.items.filter(function(i){ return i.done; }).length; return '<button type="button" data-qck="'+esc(c.id)+'" style="display:flex; justify-content:space-between; gap:8px; text-align:left; font-weight:400"><span><b class="mono">'+esc(c.id)+'</b> &middot; '+esc(c.reason||"Cek ulang QC")+'</span><span class="mono">'+d+' / '+c.items.length+' ID roll</span></button>'; }).join("")
+          : '<p class="note" style="margin:0">Belum ada tugas dari QC. QC membuatnya di halaman QC, menu "Perlu tindakan".</p>');
+    } else {
+      var left = ck.items.filter(function(i){ return !i.done; }), d = ck.items.length-left.length, pc = Math.round(d/ck.items.length*100);
+      h += '<div class="prog"><div class="prog-h"><span class="mono">Tugas '+esc(ck.id)+'</span><span class="mono"><b>'+d+'</b> / '+ck.items.length+' ID roll</span></div><div class="prog-bar"><i style="width:'+pc+'%"></i></div></div>'+
+        '<div class="note" style="margin:0">'+esc(ck.reason||"Cek ulang QC")+'. Cari tiap ID roll di bawah, angkat roll di atasnya kalau perlu, lalu '+(MODE==="cam" ? 'scan ID roll untuk menandai. ' : 'tap untuk menandai (simulasi scan). ')+'QC yang mengambil / memotong sampelnya.</div>'+ok+err;
+      if(left.length){
+        if(MODE==="cam") h += '<button type="button" class="primary bigbtn" id="qk-scan">Scan ID roll yang ditemukan</button>';
+        h += left.map(function(i){ var loc = qcLocate(i.su), acc = !loc.placed ? 'belum ditaruh' : (loc.front && !loc.above ? 'depan, bebas' : (loc.blok>1 ? 'blok ke-'+loc.blok+' dari depan' : 'pindah dulu '+loc.above+' ID roll di atasnya'));
+          return '<div class="pt-card" style="padding:10px 12px"><div class="pt-row"><div><div class="mono" style="font-weight:600">'+esc(i.su)+'</div><div class="note" style="margin:0">'+esc(acc)+'</div></div><div style="text-align:right"><div class="pt-label">Posisi</div><div class="pt-big" style="font-size:1.3rem">'+esc(loc.where)+'</div></div></div><div>'+qcTag(i.su)+'</div><div class="btn-row" style="margin-top:0">'+(MODE==="cam" ? '' : '<button type="button" class="primary" data-qcfound="'+esc(i.su)+'">Ditemukan (scan)</button>')+'<button type="button" data-qcnf="'+esc(i.su)+'">Tidak ketemu</button></div></div>'; }).join("");
+      } else h += '<div class="msg show ok">Semua ID roll tugas '+esc(ck.id)+' sudah ditandai. Terima kasih.</div><button type="button" class="primary bigbtn" id="qk-back">Kembali ke daftar</button>';
+      h += (left.length ? '<div class="btn-row" style="margin-top:0"><button type="button" id="qk-back">Kembali ke daftar</button></div>' : '');
+    }
+    h += (LOG.length ? '<div class="scanlog">'+LOG.map(esc).join("<br>")+'</div>' : '')+'</div>';
+    $("#pt-main").innerHTML = h;
+  }
   function arrKeys(w){ var k = []; w.forEach(function(t){ var a = t.arr||"–"; if(k.indexOf(a)<0) k.push(a); }); return k; }
   function render(){
     $("#store-st").innerHTML = storeBadge();
@@ -390,6 +433,7 @@
     $("#sec-rapi").hidden = TAB!=="pindah";
     var rjo = rapiJobs().filter(function(x){ return x.status==="open"; });
     $("#rp-items").innerHTML = rjo.length ? '<p class="note" style="margin:0">Urutan sesuai posisi di bin asal (paling depan / paling atas dulu). '+(MODE==="cam" ? 'Scan tiap ID roll.' : 'Di mode simulasi, tap = scan.')+'</p>'+rjo.map(function(x){ var left = x.items.filter(function(i){ return !i.done; }), nx = rapiNext(x); return '<div class="pt-label" style="margin-top:10px">'+x.id+' &middot; '+x.mat+' &middot; '+esc(x.from)+' &rarr; '+esc(x.to)+' &middot; sisa '+left.length+' dari '+x.items.length+'</div>'+left.map(function(i, k){ return '<button type="button" data-asal="'+esc(i.su)+'"'+(MODE==="cam" ? ' disabled' : '')+'><span><span class="mono">'+(k+1)+'. '+esc(i.su)+'</span> &middot; '+i.n+' roll'+(i===nx ? ' <b>(berikutnya)</b>' : '')+'</span><span class="mono">'+esc(x.from)+' &rarr; '+esc(x.to)+'</span></button>'; }).join(""); }).join("") : '<p class="note" style="margin:0">Tidak ada tugas rapikan. Admin mengirim tugas dari halaman Admin &rarr; "Saran rapikan".</p>';
+    if(TAB==="qc"){ Array.prototype.forEach.call(document.querySelectorAll("[data-mode]"), function(b){ b.className = b.getAttribute("data-mode")===MODE ? "on" : ""; }); renderQc(); return; }
     if(TAB==="pindah" || TAB==="ambil"){ Array.prototype.forEach.call(document.querySelectorAll("[data-mode]"), function(b){ b.className = b.getAttribute("data-mode")===MODE ? "on" : ""; }); if(TAB==="pindah") renderMove(); else renderPick(); return; }
     Array.prototype.forEach.call(document.querySelectorAll("[data-mode]"), function(b){ b.className = b.getAttribute("data-mode")===MODE ? "on" : ""; });
     var w = waiting(), h = '';
@@ -457,6 +501,13 @@
     var t = e.target.closest ? e.target.closest("button") : e.target; if(!t) return;
     if(t.getAttribute("data-mode")){ setMode(t.getAttribute("data-mode")); return; }
     if(t.getAttribute("data-tab")){ setTab(t.getAttribute("data-tab")); return; }
+    if(TAB==="qc"){
+      if(t.getAttribute("data-qck")){ QK = { id:t.getAttribute("data-qck"), err:"", ok:"" }; render(); return; }
+      if(t.id==="qk-back"){ QK = { id:"", err:"", ok:"" }; render(); return; }
+      if(t.id==="qk-scan"){ openCam("Scan ID roll", "Arahkan kamera ke label QR di roll yang ditemukan.", qkFound); return; }
+      if(t.getAttribute("data-qcfound")){ qkFound(t.getAttribute("data-qcfound")); return; }
+      if(t.getAttribute("data-qcnf")){ qkNotFound(t.getAttribute("data-qcnf")); return; }
+    }
     if(TAB==="ambil"){
       if(t.getAttribute("data-pk")){ var p = pickById(t.getAttribute("data-pk")); if(p && p.status==="open"){ PK = { step:"su", p:p }; render(); } return; }
       if(t.id==="pk-back"){ PK = { step:"list" }; render(); return; }

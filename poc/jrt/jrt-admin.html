@@ -11,7 +11,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="jrt.css">
 <div class="wrap">
-  <nav class="topnav"><a href="jrt-admin.html" class="on">Admin</a><a href="jrt-petugas.html">Petugas (kamera)</a><a href="jrt-master.html">Master data &amp; kalkulator</a><span id="store-st"></span></nav>
+  <nav class="topnav"><a href="jrt-admin.html" class="on">Admin</a><a href="jrt-petugas.html">Petugas (kamera)</a><a href="jrt-qc.html">QC</a><a href="jrt-master.html">Master data &amp; kalkulator</a><span id="store-st"></span></nav>
   <header class="top">
     <span class="eyebrow">PPIC &middot; Raw Material Warehouse &middot; POC &middot; Admin</span>
     <h1>Simulator Bin Jumbo Roll Tissue</h1>
@@ -530,6 +530,12 @@
         var st = t.status==="booking" ? '<span class="tag warn">booking</span>' : (t.status==="beda" ? '<span class="tag info">beda bin</span>' : '<span class="tag ok">ditaruh</span>');
         return '<tr><td class="mono">'+esc(t.arr||"–")+'<div class="note" style="margin:0">'+tgLbl(t.tg)+'</div></td><td class="mono">'+esc(t.id)+'</td><td class="mono">'+t.mat+'</td><td class="mono">'+(t.status==="booking" ? '&plusmn;'+t.nEst : t.n+(t.n!==t.nEst ? ' <span class="note">(perkiraan '+t.nEst+')</span>' : ''))+' roll</td><td class="mono">'+esc(t.label)+'</td><td class="mono">'+(t.status==="booking" ? '&ndash;' : (function(){ var l = locateSU(t.id), now = l ? colLabel(l.b, l.ci) : t.bin; return esc(t.bin)+(now!==t.bin ? ' <span class="note">(sekarang '+esc(now)+')</span>' : ''); })())+'</td><td>'+st+(t.why ? '<div class="note" style="margin:2px 0 0">'+esc(t.why)+'</div>' : '')+'</td><td>'+(t.status==="booking" ? '<button type="button" data-cancel="'+esc(t.id)+'">Batalkan</button>' : '')+'</td></tr>';
       }).join("")+'</tbody></table></div>'+mvHtml;
+    // kolom status QC (muncul kalau sudah ada catatan QC)
+    var t1 = box.querySelector("table");
+    if(t1 && qcAll("qcr").length){
+      var hr = t1.querySelector("thead tr"); if(hr) hr.insertAdjacentHTML("beforeend", "<th>QC</th>");
+      Array.prototype.forEach.call(t1.querySelectorAll("tbody tr"), function(tr){ var c = tr.children[1] ? tr.children[1].textContent.trim() : ""; tr.insertAdjacentHTML("beforeend", "<td>"+(qcRec(c) ? qcTag(c) : "")+"</td>"); });
+    }
   }
   // daftar rapikan tetap terbuka walau pindah halaman (Admin <-> Petugas) atau data berubah
   var RP = [], RP_SHOW = (function(){ try{ return localStorage.getItem("jrt-rp-show")==="1"; }catch(e){ return false; } })();

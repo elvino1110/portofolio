@@ -1,0 +1,614 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Simulator JRT QC</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="jrt.css">
+<style>
+  .wrap{max-width:980px}
+  .howto{display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin:12px 0 4px}
+  .howto div{background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:9px 11px; font-size:.82rem; line-height:1.35}
+  .howto b{display:block; font-family:var(--mono); font-size:.66rem; letter-spacing:.06em; text-transform:uppercase; color:var(--accent); margin-bottom:2px}
+  @media (max-width:640px){ .howto{grid-template-columns:1fr 1fr} }
+  .bar{background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:12px 14px; display:flex; flex-direction:column; gap:10px; margin-top:14px}
+  .bar-row{display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end}
+  .bar-row label{display:flex; flex-direction:column; gap:3px; font-family:var(--mono); font-size:.64rem; text-transform:uppercase; letter-spacing:.06em; color:var(--ink-dim)}
+  .bar input[type=text], .bar select, .card input[type=text], .card textarea, .card select{font-family:var(--body); font-size:.95rem; padding:9px 10px; border-radius:8px; border:1px solid var(--line); background:var(--surface-2); color:var(--ink)}
+  .prog3{display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:8px}
+  .prog3 .p{background:var(--surface-2); border-radius:8px; padding:8px 10px}
+  .prog3 .p .t{font-family:var(--mono); font-size:.64rem; text-transform:uppercase; letter-spacing:.06em; color:var(--ink-dim)}
+  .prog3 .p .n{font-weight:600; font-size:1.05rem}
+  .prog3 .p .b{height:5px; border-radius:3px; background:var(--line); margin-top:5px; overflow:hidden}
+  .prog3 .p .b i{display:block; height:100%; background:var(--ok)}
+  .next{border:2px solid var(--accent); border-radius:12px; padding:12px 14px; margin-top:12px; display:flex; gap:12px; align-items:center; justify-content:space-between; flex-wrap:wrap; background:color-mix(in srgb, var(--accent) 7%, var(--surface))}
+  .next .lbl{font-family:var(--mono); font-size:.64rem; text-transform:uppercase; letter-spacing:.08em; color:var(--accent)}
+  .next .txt{font-size:1rem; font-weight:500}
+  .next.done{border-color:var(--ok); background:color-mix(in srgb, var(--ok) 9%, var(--surface))}
+  .next.done .lbl{color:var(--ok)}
+  .tabs{display:flex; gap:6px; flex-wrap:wrap; margin:14px 0 0}
+  .tabs button{flex:1 1 150px; min-height:46px; font-weight:600; display:flex; align-items:center; justify-content:center; gap:7px}
+  .tabs button.on{background:var(--ink); color:var(--bg, #fff); border-color:var(--ink)}
+  .tabs .badge{font-family:var(--mono); font-size:.7rem; background:var(--crit); color:#fff; border-radius:99px; padding:1px 7px}
+  .card{background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:14px 16px; display:flex; flex-direction:column; gap:10px; margin-top:12px}
+  .card h3{margin:0; font-size:1rem}
+  .card .sub{margin:0; font-size:.82rem; color:var(--ink-dim)}
+  .rr{border:1px solid var(--line); border-radius:10px; padding:10px 12px; display:flex; flex-direction:column; gap:8px; background:var(--surface)}
+  .rr.hl{border-color:var(--accent); box-shadow:0 0 0 2px color-mix(in srgb, var(--accent) 25%, transparent)}
+  .rr-top{display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; align-items:center}
+  .rr-id{font-family:var(--mono); font-weight:600; font-size:1.02rem}
+  .rr-meta{font-size:.8rem; color:var(--ink-dim)}
+  .rr-act{display:flex; gap:8px; flex-wrap:wrap}
+  .rr-act button{min-height:42px; padding:0 16px; font-weight:600}
+  button.okbtn{background:var(--ok); border-color:var(--ok); color:#fff}
+  button.badbtn{border-color:var(--warn); color:var(--warn)}
+  .flagbox{display:flex; gap:8px; flex-wrap:wrap}
+  .flagbox label{display:flex; align-items:center; gap:6px; font-size:.88rem; padding:8px 11px; border:1px solid var(--line); border-radius:8px; background:var(--surface-2)}
+  .lab-in{width:92px; font-family:var(--mono); font-size:.95rem; padding:8px; border-radius:8px; border:1px solid var(--line); background:var(--surface-2); color:var(--ink)}
+  .labgrid{display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end}
+  .labgrid label{display:flex; flex-direction:column; gap:3px; font-family:var(--mono); font-size:.64rem; text-transform:uppercase; color:var(--ink-dim)}
+  .samplelabel{font-family:var(--mono); font-size:.92rem; padding:10px 12px; border:1px dashed var(--ink-dim); border-radius:8px; background:var(--surface-2)}
+  .step{display:flex; gap:10px; align-items:flex-start}
+  .step .no{flex:none; width:26px; height:26px; border-radius:50%; background:var(--ink); color:var(--bg, #fff); display:flex; align-items:center; justify-content:center; font-family:var(--mono); font-size:.8rem; font-weight:600}
+  .opt-table td{vertical-align:middle}
+  .opt-table td.wrapc{white-space:normal}
+  .opt-table tbody tr{cursor:default}
+  details.more{border:1px solid var(--line); border-radius:10px; padding:8px 12px; background:var(--surface)}
+  details.more summary{cursor:pointer; font-weight:600; font-size:.9rem}
+  .empty{padding:14px; text-align:center; color:var(--ink-dim); font-size:.9rem}
+
+  .bar:empty{display:none}
+  .back{align-self:flex-start; text-align:left; padding-left:0; border:0; background:none; color:var(--accent); font-weight:600; font-size:.95rem; padding:10px 0 4px; min-height:40px; cursor:pointer; box-shadow:none}
+  .flow{display:flex; flex-wrap:wrap; gap:6px; margin:14px 0 4px; font-size:.82rem; color:var(--ink-dim)}
+  .flow span{background:var(--surface); border:1px solid var(--line); border-radius:99px; padding:5px 11px}
+  .flow span b{color:var(--accent); margin-right:4px}
+  .home-head{display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin:16px 0 8px}
+  .home-head h2{margin:0; font-family:var(--head); font-size:1.25rem; text-transform:uppercase; letter-spacing:.02em}
+  .arr-card{display:block; width:100%; text-align:left; background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:13px 14px; margin-bottom:10px; cursor:pointer; box-shadow:none}
+  .arr-card:hover{border-color:var(--accent)}
+  .arr-card .ttl{display:flex; justify-content:space-between; gap:8px; align-items:center; font-weight:600; font-size:1.05rem}
+  .arr-card .ttl i{font-style:normal; color:var(--accent); font-size:.85rem; font-weight:600}
+  .arr-card .meta{font-size:.84rem; color:var(--ink-dim); margin:3px 0 8px}
+  .arr-card .chips{display:flex; gap:6px; flex-wrap:wrap}
+  .arr-card .chips span{font-family:var(--mono); font-size:.72rem; background:var(--surface-2); border:1px solid var(--line); border-radius:99px; padding:3px 9px}
+  .arr-card .chips span.warn{background:var(--crit); color:#fff; border-color:var(--crit)}
+  .arr-card .chips span.good{color:var(--ok, #1f7a3a)}
+  .arr-head{margin:2px 0 4px}
+  .arr-head .t{font-family:var(--head); font-size:1.5rem; text-transform:uppercase; letter-spacing:.02em; line-height:1.1}
+  .empty-big{text-align:center; padding:26px 12px}
+  .empty-big p{margin:0 0 14px; color:var(--ink-dim)}
+  .actbar{position:sticky; bottom:0; z-index:5; margin-top:12px; padding:12px; background:var(--surface); border:2px solid var(--accent); border-radius:12px; box-shadow:0 -4px 14px rgba(0,0,0,.08)}
+  .grp-h{font-family:var(--mono); font-size:.72rem; text-transform:uppercase; letter-spacing:.06em; color:var(--ink-dim); margin:14px 0 6px; padding-top:10px; border-top:1px solid var(--line)}
+  .grp-h.crit{color:var(--crit); border-top:0; padding-top:0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav class="topnav"><a href="jrt-admin.html">Admin</a><a href="jrt-petugas.html">Petugas (kamera)</a><a href="jrt-qc.html" class="on">QC</a><a href="jrt-master.html">Master data</a><span id="store-st"></span></nav>
+  <header class="top">
+    <span class="eyebrow">QC &middot; gudang jumbo roll</span>
+    <h1>QC jumbo roll</h1>
+    <p class="lede">Catat hasil cek tiap roll yang datang, lalu lacak kalau ada masalah. Semua tercatat per <b>ID roll</b>, jadi lokasinya selalu bisa dicari.</p>
+  </header>
+
+  <div class="bar" id="bar"></div>
+  <div id="next"></div>
+  <div class="tabs" id="tabs"></div>
+  <div id="body"></div>
+  <footer>Data ilustratif. Nilai spek hanya contoh sampai diganti spek asli (menu Pengaturan di halaman Kedatangan). Kamera butuh link HTTPS dan izin kamera di HP; tanpa kamera ID roll bisa diketik atau dipilih dari daftar.</footer>
+</div>
+
+<div class="camov" id="camov" hidden>
+  <div class="camtop"><b id="cam-title">Scan</b><button id="cam-x" type="button">Tutup</button></div>
+  <div class="camhint" id="cam-hint"></div>
+  <div id="cam-reader"></div>
+  <div class="cam-msg" id="cam-msg"></div>
+  <div class="cam-manual"><input id="cam-in" placeholder="atau ketik kode" autocomplete="off" autocapitalize="characters"><button id="cam-ok" type="button">OK</button></div>
+</div>
+
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.14.1/firebase-app-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.14.1/firebase-auth-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.14.1/firebase-firestore-compat.js"></script>
+<script src="jrt-core.js"></script>
+<script>
+(function(){
+  var QS = { view:"home", arr:"", tab:"visual", open:"", flags:{}, msg:null, impSel:{}, issue:"", hl:"", finding:"", confirm:"", mat:"", autoOk:false, last:"", newf:{} };
+  var CAM = { inst:null, cb:null };
+
+  function ageTxt(ts){ if(!ts) return "–"; var m = Math.max(0, Math.round((Date.now()-ts)/60000)); return m<60 ? m+" mnt" : (Math.floor(m/60)+" j "+(m%60)+" mnt"); }
+  function fmtN(x, d){ return x===null || x===undefined || x==="" || isNaN(x) ? "–" : String(Math.round(Number(x)*Math.pow(10,d))/Math.pow(10,d)).replace(".", ","); }
+  function num(s){ s = String(s||"").trim().replace(",", "."); return s==="" ? null : parseFloat(s); }
+  function toast(cls, text){ QS.msg = { cls:cls, text:text }; }
+  function toastHtml(){ var m = QS.msg; QS.msg = null; return m ? '<div class="msg show '+m.cls+'" style="margin-top:12px">'+m.text+'</div>' : ''; }
+  function curRecs(){ return QS.arr ? qcRecsOf(QS.arr) : []; }
+  function ensureArr(){ var as = qcArrivals(); if(QS.arr && !as.some(function(a){ return a.arr===QS.arr; })) QS.arr = ""; }
+  function findRoll(code){
+    code = String(code||"").trim().toUpperCase(); if(!code) return null;
+    var r = qcRec(code);
+    if(!r){ var t = taskByIdCode(code); if(t && t.arr){ r = qcNewRec(t.id, t.mat, t.arr); saveState(); } }
+    return r;
+  }
+  function rngTxt(v){ if(!v) return ""; var a = v[0], b = v[1]; if(a!==null && a!==undefined && b!==null && b!==undefined) return fmtN(a, 2)+" – "+fmtN(b, 2); if(a!==null && a!==undefined) return "min "+fmtN(a, 2); if(b!==null && b!==undefined) return "maks "+fmtN(b, 2); return ""; }
+  // penjelasan masalah dalam bahasa biasa
+  function problemLines(r){
+    var out = [];
+    if(r.vis && r.vis.flags && r.vis.flags.length) out.push("Temuan visual: "+r.vis.flags.join(", ")+(r.vis.note ? " ("+r.vis.note+")" : ""));
+    if(r.lab){ var sp = qcSpec(r.mat); QC_PARAMS.forEach(function(p){ var v = r.lab.vals[p.k]; if(sp && qcInSpec(v, sp[p.k])===false) out.push(p.n+" "+fmtN(v, 2)+" "+p.u+" di luar batas ("+rngTxt(sp[p.k])+")"); }); }
+    return out;
+  }
+  function issues(){ return curRecs().filter(function(r){ return ["visfind","labout","hold","reject"].indexOf(qcStatus(r.su).key)>=0; }); }
+  // belum diputuskan QC = ada temuan / lab di luar spek tapi belum Hold / Reject / OK
+  function pending(){ return openCases(); }
+  function accessTxt(l){ return !l.placed ? "belum ditaruh di bin" : (l.front && !l.above ? "di depan, mudah diambil" : (l.blok>1 ? "ada blok lain di depannya" : "ada "+l.above+" ID roll di atasnya")); }
+
+  /* ---------- kamera ---------- */
+  function camFormats(){ var F = window.Html5QrcodeSupportedFormats; if(!F) return undefined; return [F.QR_CODE, F.CODE_128, F.CODE_39, F.EAN_13, F.EAN_8]; }
+  function openCam(title, hint, cb, keep){
+    CAM.cb = cb; CAM.keep = !!keep; CAM.lastT = 0; CAM.lastC = "";
+    $("#cam-title").textContent = title; $("#cam-hint").textContent = hint; $("#cam-msg").textContent = ""; $("#cam-in").value = ""; $("#camov").hidden = false;
+    if(IN_FRAME || !window.Html5Qrcode){ $("#cam-msg").textContent = "Kamera tidak tersedia di sini. Ketik atau scan pakai scanner barcode di kolom bawah."; return; }
+    try{
+      CAM.inst = new window.Html5Qrcode("cam-reader", { formatsToSupport:camFormats(), verbose:false });
+      CAM.inst.start({ facingMode:"environment" }, { fps:10, qrbox:function(w, h){ var s = Math.min(w, h); return { width:Math.floor(Math.min(w*0.9, s*1.2)), height:Math.floor(s*0.6) }; } },
+        function(text){
+          if(CAM.keep){ var now = Date.now(); if(text===CAM.lastC && now-CAM.lastT<3000) return; CAM.lastC = text; CAM.lastT = now; var res = CAM.cb(text); try{ if(navigator.vibrate) navigator.vibrate(60); }catch(e){} $("#cam-msg").textContent = res || text; return; }
+          var cb2 = CAM.cb; closeCam(); if(cb2) cb2(text); }, function(){})
+        .catch(function(){ $("#cam-msg").textContent = "Kamera tidak bisa dibuka. Ketik kode di bawah."; CAM.inst = null; });
+    }catch(e){ $("#cam-msg").textContent = "Kamera tidak tersedia. Ketik kode di bawah."; CAM.inst = null; }
+  }
+  function closeCam(){ var inst = CAM.inst; CAM.inst = null; $("#camov").hidden = true; if(inst){ try{ inst.stop().then(function(){ try{ inst.clear(); }catch(e){} }).catch(function(){}); }catch(e){} } }
+  $("#cam-x").addEventListener("click", function(){ var keep = CAM.keep; closeCam(); if(keep) render(); });
+  function camManual(){ var v = $("#cam-in").value.trim(); if(!v) return; if(CAM.keep && CAM.cb){ var res = CAM.cb(v); $("#cam-in").value = ""; $("#cam-msg").textContent = res || v; return; } var cb = CAM.cb; closeCam(); if(cb) cb(v); }
+  $("#cam-ok").addEventListener("click", camManual);
+  $("#cam-in").addEventListener("keydown", function(e){ if(e.key==="Enter"){ e.preventDefault(); camManual(); } });
+
+  /* ---------- data contoh ---------- */
+  function demoArrival(){
+    var n = qcArrivals().filter(function(a){ return /^KD-DEMO/.test(a.arr); }).length+1, arr = "KD-DEMO-"+String(n).padStart(2, "0"), got = [], byMat = {};
+    LINES.forEach(function(L){ L.bins.forEach(function(b){ b.cols.forEach(function(c){ c.stacks.forEach(function(s){ s.units.forEach(function(u){
+      if(!u.id || u.pending || qcRec(u.id) || got.length>=16) return;
+      if((byMat[c.mat]||0) >= 6) return;
+      if(Object.keys(byMat).length>=3 && !byMat[c.mat]) return;
+      byMat[c.mat] = (byMat[c.mat]||0)+1; got.push({ id:u.id, mat:c.mat });
+    }); }); }); }); });
+    got.forEach(function(g){ qcNewRec(g.id, g.mat, arr); });
+    var a = qcArrRec(arr); a.nopol = ["B 9123 TXA","D 8841 AB","F 7710 KC","B 9527 UQ"][n%4]; a.supplier = "Supplier contoh";
+    if(!MATS.some(function(m){ return qcSpec(m.code); })) qcDemoSpec();
+    QS.arr = arr; a.sjCount = got.length; QS.view = "arr"; QS.tab = "visual"; saveState();
+    toast(got.length ? "ok" : "warn", got.length ? 'Data contoh siap: kedatangan <b>'+arr+'</b> dengan '+got.length+' ID roll (spek contoh ikut terisi).' : 'Tidak ada ID roll bebas untuk dijadikan contoh.');
+  }
+
+  /* ---------- bagian atas: kedatangan, progres, langkah berikutnya, tab ---------- */
+  function stat(){
+    var rs = curRecs(), s = { n:rs.length, vis:0, samp:0, lab:0, issues:pending().length, labWait:0 };
+    rs.forEach(function(r){ if(r.vis) s.vis++; if(r.samp) s.samp++; if(r.lab) s.lab++; if(r.samp && !r.lab) s.labWait++; });
+    return s;
+  }
+  function pbar(t, a, b, extra){ var pc = b ? Math.round(a/b*100) : 0; return '<div class="p"><div class="t">'+t+'</div><div class="n">'+a+' / '+b+(extra ? ' <span class="note" style="font-weight:400">'+extra+'</span>' : '')+'</div><div class="b"><i style="width:'+pc+'%"></i></div></div>'; }
+  function renderBar(){
+    var a = QS.arr ? qcArrRec(QS.arr) : null, s = stat(); if(!a){ $("#bar").innerHTML = ""; return; }
+    var meta = [];
+    meta.push("No polisi <b>"+esc(a.nopol||"–")+"</b>"); meta.push("Supplier <b>"+esc(a.supplier||"–")+"</b>");
+    if(a.sjCount) meta.push("Roll di surat jalan <b>"+a.sjCount+"</b>");
+    var h = '<button type="button" class="back" data-goto="home">&larr; Semua kedatangan</button><div class="arr-head"><div class="t">'+esc(QS.arr)+'</div><div class="rr-meta">'+meta.join(" &middot; ")+'</div></div>';
+    var tgt = expectedTotal();
+    h += '<div class="prog3">'+pbar("Roll discan", s.n, tgt || s.n, tgt ? "" : "(jumlah SJ belum diisi)")+pbar("Cek visual", s.vis, s.n)+pbar("Hasil lab", s.lab, s.samp || 0, s.samp ? '' : '(belum ada roll ditandai)')+'</div>';
+    $("#bar").innerHTML = h;
+  }
+  function expectedTotal(){ var a = QS.arr ? qcArrRec(QS.arr) : null; if(!a) return 0; return (a.expect && a.expect.length) ? a.expect.length : (a.sjCount||0); }
+  function nextStep(){
+    var s = stat(), a = QS.arr ? qcArrRec(QS.arr) : null;
+    if(!qcArrivals().length) return { t:"Mulai dengan memasukkan no surat jalan / kedatangan.", b:"Kedatangan baru", tab:"new" };
+    if(!s.n) return { t:"Kedatangan "+esc(QS.arr)+" belum ada roll. Scan barcode tiap roll.", b:"Mulai scan roll", tab:"visual" };
+    if(s.issues) return { t:s.issues+" kasus perlu tindakan QC (cek lab ulang atau keputusan).", b:"Buka Perlu tindakan", tab:"issue" };
+    if(s.vis<s.n) return { t:"Cek visual: tinggal "+(s.n-s.vis)+" roll lagi.", b:"Lanjut scan & cek", tab:"visual" };
+    var miss = a && a.expect && a.expect.length ? missingExpected().length : 0;
+    if(miss) return { t:miss+" ID roll di surat jalan belum discan.", b:"Lihat yang belum discan", tab:"visual" };
+    if(a && a.sjCount && s.n<a.sjCount) return { t:"Surat jalan menulis "+a.sjCount+" roll, baru "+s.n+" discan.", b:"Lanjut scan", tab:"visual" };
+    if(!s.samp) return { t:"Semua roll sudah discan dan dicek. Tandai roll yang mau dicek lab, atau biar sistem memilih ±20% per no material.", b:"Pilihkan otomatis", id:"arr-plan" };
+    if(s.labWait) return { t:s.labWait+" sampel menunggu hasil lab.", b:"Isi hasil lab", tab:"lab" };
+    return { t:"Semua langkah untuk kedatangan ini sudah selesai.", done:true };
+  }
+  function missingExpected(){ var a = QS.arr ? qcArrRec(QS.arr) : null; if(!a || !a.expect) return []; return a.expect.filter(function(x){ return !qcRec(x.su); }); }
+  function renderNext(){
+    var n = nextStep();
+    $("#next").innerHTML = '<div class="next'+(n.done ? ' done' : '')+'"><div><div class="lbl">'+(n.done ? 'Selesai' : 'Langkah berikutnya')+'</div><div class="txt">'+n.t+'</div></div>'+(n.b ? '<button type="button" class="primary" '+(n.id ? 'id="'+n.id+'"' : 'data-goto="'+n.tab+'"')+'>'+n.b+'</button>' : '')+'</div>';
+  }
+  function renderTabs(){
+    var s = stat();
+    var T = [["visual","1 &middot; Scan roll", s.n ? (s.vis+"/"+s.n) : ""], ["lab","2 &middot; Hasil lab", s.labWait ? (s.lab+"/"+s.samp) : ""], ["issue","3 &middot; Perlu tindakan", ""], ["all","Daftar roll",""]];
+    $("#tabs").innerHTML = T.map(function(t){ return '<button type="button" data-goto="'+t[0]+'" class="'+(QS.tab===t[0] ? 'on' : '')+'">'+t[1]+(t[0]==="issue" && s.issues ? ' <span class="badge">'+s.issues+'</span>' : '')+(t[2] ? ' <span class="note" style="margin:0; color:inherit; opacity:.7">'+t[2]+'</span>' : '')+'</button>'; }).join("");
+  }
+
+  /* ---------- tab 1: cek visual ---------- */
+  function rollRow(r, opts){
+    var loc = qcLocate(r.su), isOpen = QS.open===r.su, fl = QS.flags[r.su] || [];
+    var h = '<div class="rr'+(QS.hl===r.su ? ' hl' : '')+'" id="row-'+esc(r.su)+'"><div class="rr-top"><div><span class="rr-id">'+esc(r.su)+'</span> '+(r.samp ? '<span class="tag info">sampel lab</span>' : '')+'<div class="rr-meta">'+r.mat+' &middot; '+esc(qcTypeLabel(r.mat))+' &middot; di '+esc(loc.where)+'</div></div>';
+    if(opts.todo) h += '<div class="rr-act"><button type="button" class="okbtn" data-vok="'+esc(r.su)+'">&#10003; Visual OK</button><button type="button" class="badbtn" data-vfind="'+esc(r.su)+'">Ada temuan</button><button type="button" data-unreg="'+esc(r.su)+'">Hapus</button></div>';
+    else h += '<div class="rr-act">'+qcTag(r.su)+'<button type="button" data-vundo="'+esc(r.su)+'">Ubah</button></div>';
+    h += '</div>';
+    if(opts.todo && isOpen){
+      h += '<div><div class="note" style="margin:0 0 6px">Centang temuannya (bisa lebih dari satu):</div><div class="flagbox">'+QC_FLAGS.map(function(f){ return '<label><input type="checkbox" data-flag="'+esc(f)+'"'+(fl.indexOf(f)>=0 ? ' checked' : '')+'>'+esc(f)+'</label>'; }).join("")+'</div></div>'+
+        '<input type="text" id="v-note" placeholder="catatan singkat (opsional)"><div class="rr-act"><button type="button" class="primary" data-vsave="'+esc(r.su)+'">Simpan temuan</button><button type="button" data-vcancel="1">Batal</button></div>';
+    }
+    return h+'</div>';
+  }
+  function matOptions(sel){ return '<option value="">– pilih no material –</option>'+MATS.map(function(m){ return '<option value="'+m.code+'"'+(m.code===sel ? ' selected' : '')+'>'+m.code+' &middot; '+esc(m.name)+'</option>'; }).join(""); }
+  function renderNew(){
+    var f = QS.newf, h = toastHtml();
+    h += '<div class="card"><h3>Catat surat jalan truk yang datang</h3><p class="sub">Isi data dari surat jalan (delivery note). Setelah disimpan, roll didaftarkan dengan scan barcode, jadi ID tidak perlu diketik satu per satu.</p>'+
+      '<div class="bar-row"><label>No surat jalan / no kedatangan *<input type="text" id="nf-no" value="'+esc(f.no||"")+'" placeholder="mis. SJ-2026-001234" autocapitalize="characters" style="min-width:230px"></label><label>No polisi truk<input type="text" id="nf-nopol" value="'+esc(f.nopol||"")+'" placeholder="B 1234 XY" autocapitalize="characters" style="width:140px"></label></div>'+
+      '<div class="bar-row"><label>Supplier<input type="text" id="nf-sup" value="'+esc(f.sup||"")+'" placeholder="nama supplier" style="width:200px"></label><label>Jumlah roll di surat jalan *<input type="text" id="nf-cnt" inputmode="numeric" value="'+esc(f.cnt||"")+'" placeholder="mis. 5" style="width:150px"></label></div>'+
+      '<details class="more"><summary>Punya daftar ID roll digital dari surat jalan? (opsional)</summary><p class="sub" style="margin:8px 0">Tempel dari Excel atau email, satu baris per roll. Boleh "no material [tab] ID roll" atau ID saja. Dengan daftar ini, hanya ID yang ada di surat jalan yang bisa discan, dan sistem menunjukkan roll yang belum discan.</p><textarea id="nf-list" placeholder="5100212&#9;PR700001&#10;5100212&#9;PR700002" style="min-height:90px">'+esc(f.list||"")+'</textarea></details>'+
+      '<div class="bar-row"><button type="button" class="primary" id="nf-go" style="min-height:44px">Simpan &amp; mulai scan roll</button><button type="button" data-goto="home" style="min-height:44px">Batal</button></div></div>';
+    return h;
+  }
+  function parseList(txt){
+    var out = [], seen = {};
+    String(txt||"").split(/\r?\n/).forEach(function(line){
+      var tk = line.trim().split(/[\t;,]+|\s{2,}|\s+/).filter(Boolean); if(!tk.length) return;
+      var m = "", id = "";
+      if(tk.length>=2 && /^\d{6,8}$/.test(tk[0])){ m = tk[0]; id = tk[1]; } else if(tk.length>=2 && /^\d{6,8}$/.test(tk[1])){ id = tk[0]; m = tk[1]; } else id = tk[0];
+      id = id.toUpperCase(); if(!id || seen[id]) return; seen[id] = 1; out.push({ su:id, mat:m });
+    });
+    return out;
+  }
+  function createArrival(){
+    var no = $("#nf-no").value.trim().toUpperCase().replace(/\s+/g, "-");
+    QS.newf = { no:$("#nf-no").value, nopol:$("#nf-nopol").value, sup:$("#nf-sup").value, cnt:$("#nf-cnt").value, list:$("#nf-list").value };
+    if(!no){ toast("crit", "Isi dulu no surat jalan / no kedatangan."); return render(); }
+    var cntN = parseInt($("#nf-cnt").value, 10), lst0 = parseList($("#nf-list").value);
+    if(!lst0.length && (isNaN(cntN) || cntN<1)){ toast("crit", "Isi jumlah roll di surat jalan. Angka ini jadi batas scan."); return render(); }
+    var exists = qcArrivals().some(function(x){ return x.arr===no; }), a = qcArrRec(no);
+    a.nopol = $("#nf-nopol").value.trim().toUpperCase(); a.supplier = $("#nf-sup").value.trim(); var lst = lst0; if(lst.length){ a.expect = lst; a.sjCount = lst.length; } else { a.sjCount = cntN; }
+    if(!MATS.some(function(m){ return qcSpec(m.code); })) qcDemoSpec();
+    QS.arr = no; QS.view = "arr"; QS.tab = "visual"; QS.newf = {}; QS.last = ""; saveState();
+    toast("ok", (exists ? 'Kedatangan <b>'+esc(no)+'</b> sudah ada, data diperbarui.' : 'Kedatangan <b>'+esc(no)+'</b> dibuat.')+(lst.length ? ' '+lst.length+' ID dari surat jalan dimuat.' : '')+' Pilih no material, lalu scan roll.');
+    render(); focusScan();
+  }
+  function focusScan(){ var el = $("#v-code"); if(el) try{ el.focus(); }catch(e){} }
+
+  /* daftarkan 1 roll ke kedatangan aktif; mengembalikan teks hasil singkat */
+  function register(code, quiet){
+    code = String(code||"").trim().toUpperCase(); if(!code) return { ok:false, text:"" };
+    if(!QS.arr){ return { ok:false, cls:"crit", text:"Buat kedatangan dulu (tombol + Kedatangan baru)." }; }
+    var ex = qcRec(code);
+    if(ex) return { ok:false, cls:ex.arr===QS.arr ? "info" : "warn", text: ex.arr===QS.arr ? code+" sudah discan di kedatangan ini." : code+" sudah tercatat di kedatangan "+ex.arr+". Periksa kalau ini kiriman ulang." };
+    var a = qcArrRec(QS.arr), m = "", src = "", inList = false;
+    var tgt = expectedTotal(), cnt = qcRecsOf(QS.arr).length;
+    if(tgt && cnt>=tgt) return { ok:false, full:true, cls:"warn", text:"Jumlah roll sudah lengkap ("+cnt+" dari "+tgt+" di surat jalan), "+code+" tidak dicatat. Kalau ada yang salah scan, hapus dulu scan yang salah." };
+    if(a.expect && a.expect.length && !a.expect.some(function(x){ return x.su===code; })) return { ok:false, cls:"crit", text:code+" tidak ada di daftar roll surat jalan ini, tidak dicatat. Cek lagi barcode atau surat jalannya." };
+    (a.expect||[]).forEach(function(x){ if(x.su===code){ inList = true; if(x.mat){ m = x.mat; src = "surat jalan"; } } });
+    if(!m){ var t = taskByIdCode(code); if(t){ m = t.mat; src = "booking admin"; } }
+    if(!m){ var l = locateSU(code); if(l){ m = l.c.mat; src = "data gudang"; } }
+    if(!m && QS.mat){ m = QS.mat; src = "pilihan kamu"; }
+    if(!m) return { ok:false, cls:"crit", text:"Pilih dulu no material di atas, lalu scan "+code+" lagi." };
+    var r = qcNewRec(code, m, QS.arr); if(QS.autoOk) r.vis = { ts:Date.now(), flags:[], note:"" };
+    QS.last = code; QS.hl = ""; saveState();
+    var notIn = false;
+    return { ok:true, cls:notIn ? "warn" : "ok", text:code+" · "+m+(src && src!=="pilihan kamu" ? " (dari "+src+")" : "")+(QS.autoOk ? " · visual OK" : "")+(notIn ? " · TIDAK ADA di daftar surat jalan" : ""), notIn:notIn };
+  }
+  function scanCode(code, keepFocus){
+    var res = register(code); if(!res.text) return "";
+    toast(res.cls, res.ok ? '<b>Tercatat:</b> '+esc(res.text) : esc(res.text));
+    var tgt = expectedTotal();
+    if(keepFocus===false){
+      if(res.full || (res.ok && tgt && qcRecsOf(QS.arr).length>=tgt)){ closeCam(); if(res.ok) toast("ok", 'Semua <b>'+tgt+'</b> roll sudah discan. Terakhir: '+esc(res.text)); render(); return ""; }
+    } else { render(); focusScan(); }
+    return (res.ok ? "✓ " : "! ")+res.text;
+  }
+  function simScan(n){
+    var got = 0, taken = {};
+    outer: for(var li=0; li<LINES.length; li++) for(var bi=0; bi<LINES[li].bins.length; bi++){ var b = LINES[li].bins[bi]; for(var ci=0; ci<b.cols.length; ci++) for(var si=0; si<b.cols[ci].stacks.length; si++) for(var k=0; k<b.cols[ci].stacks[si].units.length; k++){
+      var u = b.cols[ci].stacks[si].units[k]; if(!u.id || u.pending || qcRec(u.id) || taken[u.id]) continue; taken[u.id] = 1;
+      var res = register(u.id); if(res.ok){ got++; if(got>=n) break outer; } else if(res.full) break outer; } }
+    toast(got ? "ok" : "warn", got ? '<b>Simulasi:</b> '+got+' roll discan (ID diambil dari gudang simulasi, seolah barcode-nya di-scan).' : 'Tidak ada ID roll lagi untuk disimulasikan.');
+    render(); focusScan();
+  }
+
+  function labTarget(recs){ var by = {}; recs.forEach(function(r){ by[r.mat] = (by[r.mat]||0)+1; }); var t = 0; Object.keys(by).forEach(function(k){ t += Math.max(1, Math.ceil(by[k]*QC_RATE)); }); return t; }
+  function flagPanel(r){
+    var fl = QS.flags[r.su] || [];
+    return '<div class="note" style="margin:8px 0 6px">Centang temuannya (bisa lebih dari satu):</div><div class="flagbox">'+QC_FLAGS.map(function(f){ return '<label><input type="checkbox" data-flag="'+esc(f)+'"'+(fl.indexOf(f)>=0 ? ' checked' : '')+'>'+esc(f)+'</label>'; }).join("")+'</div><input type="text" id="v-note" placeholder="catatan singkat (opsional)"><div class="rr-act"><button type="button" class="primary" data-vsave="'+esc(r.su)+'">Simpan temuan</button><button type="button" data-vcancel="1">Batal</button></div>';
+  }
+  function scanRow(r){
+    var lab = !!r.samp, inCase = everProblem(r), act = "";
+    if(inCase) act = '<button type="button" data-case="'+r.mat+'">'+(rollNeeds(r) ? 'Buka di Perlu tindakan' : 'Lihat kasus')+'</button>';
+    else if(r.lab) act = '';
+    else act = '<button type="button"'+(lab ? ' class="primary"' : '')+' data-labtog="'+esc(r.su)+'">'+(lab ? '&#10003; Masuk lab' : 'Kirim ke lab')+'</button>'+(lab ? '' : '<button type="button" data-vundo="'+esc(r.su)+'">Ubah cek visual</button>');
+    return '<div class="rr'+(QS.last===r.su ? ' hl' : '')+'"><div class="rr-top"><div><span class="rr-id">'+esc(r.su)+'</span> '+qcTag(r.su)+'<div class="rr-meta">'+r.mat+' &middot; '+esc(qcTypeLabel(r.mat))+'</div></div>'+(act ? '<div class="rr-act">'+act+'</div>' : '')+'</div></div>';
+  }
+  function renderVisual(){
+    var recs = curRecs(), a = QS.arr ? qcArrRec(QS.arr) : null, h = toastHtml();
+    if(!a) return h;
+    var tgt = expectedTotal(), full = tgt && recs.length>=tgt, todo = recs.filter(function(r){ return !r.vis; }), done = recs.filter(function(r){ return r.vis; });
+    if(full){
+      h += '<div class="msg show ok" style="margin-top:12px"><b>Semua '+tgt+' roll sudah discan.</b> Tidak perlu input lagi.</div>';
+    } else {
+      h += '<div class="card"><h3>Scan barcode roll'+(tgt ? ' <span class="note" style="font-weight:400">('+recs.length+' dari '+tgt+')</span>' : '')+'</h3><p class="sub">Pilih no material sekali untuk satu kelompok roll, lalu scan barcode roll satu per satu. Setelah discan, roll masuk daftar <b>Belum dicek visual</b> di bawah. ID tidak perlu diketik. Scanner barcode (USB / Bluetooth) juga bisa dipakai: arahkan kursor ke kolom ID lalu scan.</p>'+
+        '<div class="bar-row"><label style="flex:1 1 230px">No material kelompok ini<select id="v-mat">'+matOptions(QS.mat)+'</select></label></div>'+
+        '<div class="bar-row"><input type="text" id="v-code" placeholder="Scan / ketik ID roll lalu Enter" autocomplete="off" autocapitalize="characters" style="flex:1 1 200px"><button type="button" class="primary" id="v-go" style="min-height:44px">Catat</button><button type="button" id="v-cam" style="min-height:44px">Kamera (scan beruntun)</button></div>'+
+        '<details class="more"'+(recs.length<2 ? ' open' : '')+'><summary>Tidak ada barcode / mau coba tanpa scanner</summary><div class="bar-row" style="margin-top:10px"><button type="button" id="sim-3">Simulasi scan 3 roll</button><button type="button" id="sim-8">Simulasi scan 8 roll</button></div><p class="sub" style="margin:8px 0 0">Simulasi mengambil ID roll dari gudang contoh seolah barcode-nya di-scan.</p></details></div>';
+    }
+    var miss = missingExpected();
+    if(miss.length && !full) h += '<div class="card"><h3>Belum discan dari surat jalan ('+miss.length+')</h3><div class="mono" style="font-size:.86rem; line-height:1.7">'+miss.slice(0, 120).map(function(x){ return esc(x.su)+(x.mat ? ' <span class="note">('+x.mat+')</span>' : ''); }).join(" &middot; ")+(miss.length>120 ? ' &hellip;' : '')+'</div></div>';
+    if(!recs.length) return h;
+    if(todo.length) h += '<div class="card"><h3>Belum dicek visual ('+todo.length+')</h3><p class="sub">Tekan <b>Visual OK</b> kalau roll normal. Kalau ada masalah, tekan <b>Ada temuan</b>.</p>'+todo.map(function(r){ return rollRow(r, { todo:true }); }).join("")+'</div>';
+    var marked = recs.filter(function(r){ return r.samp; }).length, tg = labTarget(recs);
+    var markable = done.filter(function(r){ return !r.lab && !everProblem(r); }).length;
+    h += '<div class="card"><h3>Roll yang sudah dicek visual ('+done.length+')</h3>'+(markable ? '<p class="sub">Tandai roll yang mau dicek lab dengan <b>Kirim ke lab</b>. Roll itu langsung masuk ke langkah 2, ID tidak perlu dimasukkan lagi.</p>'+
+      '<div class="bar-row" style="align-items:center"><div style="flex:1 1 200px"><b>'+marked+' roll</b> ditandai untuk lab<div class="note" style="margin:0">Standar sekitar 20% per no material, kira-kira '+tg+' roll.</div></div><button type="button" id="arr-plan">Pilihkan otomatis</button>'+(marked ? '<button type="button" id="arr-unplan">Kosongkan</button>' : '')+'</div>' : '')+
+      '<div style="display:flex; flex-direction:column; gap:8px; margin-top:10px">'+done.slice().reverse().map(scanRow).join("")+'</div></div>';
+    return h;
+  }
+
+  /* ---------- tab 2: sampel & lab ---------- */
+  function renderLab(){
+    var recs = curRecs(), h = toastHtml();
+    if(!recs.length) return h+'<div class="card"><div class="empty">Belum ada ID roll di kedatangan ini. Scan dulu di langkah 1.</div></div>';
+    var wait = recs.filter(function(r){ return r.samp && !r.lab; }).sort(function(a, b){ return a.samp.ts-b.samp.ts; }), done = recs.filter(function(r){ return r.lab; }).sort(function(a, b){ return b.lab.ts-a.lab.ts; });
+    if(!wait.length && !done.length){
+      return h+'<div class="card"><h3>Belum ada roll yang dikirim ke lab</h3><p class="sub">Tandai roll yang mau dicek lab di langkah 1, atau biar sistem memilih sekitar 20% per no material.</p><div class="bar-row"><button type="button" class="primary" id="arr-plan" style="min-height:44px">Pilihkan otomatis</button><button type="button" data-goto="visual" style="min-height:44px">Pilih sendiri di langkah 1</button></div></div>';
+    }
+    if(wait.length) h += '<div class="card"><h3>Menunggu hasil lab ('+wait.length+')</h3><p class="sub">Isi angka dari alat lab. Boleh sebagian dulu. Sistem hanya membandingkan dengan spek, keputusan tetap di QC.</p>'+
+      wait.map(function(r){ var old = (Date.now()-r.samp.ts)>8*36e5; return '<div class="rr"><div class="rr-top"><div><span class="rr-id">'+esc(r.su)+'</span><div class="rr-meta">'+r.mat+' &middot; '+esc(qcTypeLabel(r.mat))+(r.samp.re ? ' &middot; <b>cek ulang</b>' : '')+'<br>Lokasi: '+locHtml(r)+' &middot; menunggu <b class="'+(old ? 'warn-t' : '')+'">'+ageTxt(r.samp.ts)+'</b></div></div></div><div class="labgrid">'+QC_PARAMS.map(function(p){ var sp = qcSpec(r.mat), hint = sp ? rngTxt(sp[p.k]) : ""; return '<label>'+p.n+' ('+p.u+')<input class="lab-in" inputmode="decimal" data-lab="'+p.k+'" data-su="'+esc(r.su)+'" placeholder="angka">'+(hint ? '<span style="text-transform:none; letter-spacing:0; font-family:var(--body); font-size:.72rem">batas: '+esc(hint)+'</span>' : '')+'</label>'; }).join("")+'<button type="button" class="primary" data-labsave="'+esc(r.su)+'" style="min-height:42px">Simpan hasil</button></div><div class="note" style="margin:6px 0 0">Tulis di potongan: '+esc(qcSampleText(r.su))+'</div></div>'; }).join("")+'</div>';
+    else h += '<div class="msg show ok" style="margin-top:12px">Semua sampel sudah ada hasil labnya.</div>';
+
+    if(done.length) h += '<div class="card"><h3>Hasil lab tersimpan ('+done.length+')</h3><p class="sub">Nilai ukur ikut roll. Saat roll diambil produksi, angkanya bisa dilihat.</p><div class="tbl-wrap"><table class="opt-table"><thead><tr><th>ID roll</th><th>No material</th>'+QC_PARAMS.map(function(p){ return '<th>'+p.n+'</th>'; }).join("")+'<th>Status</th></tr></thead><tbody>'+
+      done.map(function(r){ var sp = qcSpec(r.mat); return '<tr><td class="mono"><b>'+esc(r.su)+'</b></td><td>'+r.mat+'</td>'+QC_PARAMS.map(function(p){ var v = r.lab.vals[p.k], ok = sp ? qcInSpec(v, sp[p.k]) : null; return '<td class="mono'+(ok===false ? ' warn-t' : '')+'">'+fmtN(v, 2)+'</td>'; }).join("")+'<td class="wrapc">'+qcTag(r.su)+'</td></tr>'; }).join("")+'</tbody></table></div></div>';
+    return h;
+  }
+
+  /* ---------- tab 3: perlu tindakan (per kasus = no material dalam 1 kedatangan) ---------- */
+  function histOut(r){ var h = r.labHist && r.labHist.length ? r.labHist[r.labHist.length-1] : null, sp = qcSpec(r.mat), out = []; if(!h || !sp) return out; QC_PARAMS.forEach(function(p){ var v = h.vals[p.k]; if(qcInSpec(v, sp[p.k])===false) out.push(p.n+" "+fmtN(v, 2)+" "+p.u); }); return out; }
+  function locHtml(r){ var l = qcLocate(r.su); return l.placed ? 'Bin <b>'+esc(l.where)+'</b> (line '+esc(l.line)+') &middot; '+esc(accessTxt(l)) : '<b>'+esc(l.where)+'</b>'; }
+  function caseLeft(c){ var w = 0, h = 0, d = 0; c.rolls.forEach(function(r){ var n = rollNeeds(r); if(n==="wait") w++; else if(n==="decide"){ if(r.disp==="hold") h++; else d++; } }); return { w:w, h:h, d:d }; }
+  function afterCaseAction(){
+    if(!QS.issue) return;
+    var c = casesOf(curRecs()).filter(function(x){ return x.mat===QS.issue; })[0];
+    if(c && !c.open){ var mat = QS.issue, prev = QS.msg ? QS.msg.text+'<br>' : ''; QS.issue = ""; QS.impSel = {}; toast("ok", prev+'<b>Kasus no material '+mat+' selesai</b> dan dipindah ke "Sudah selesai".'); }
+  }
+  function rollNeeds(r){
+    var k = qcStatus(r.su).key;
+    if(r.samp && r.samp.re && !r.lab) return "wait";
+    if((k==="visfind" || k==="labout") && !r.disp) return "decide";
+    if(r.samp && r.samp.re && r.lab && !r.disp) return "decide";
+    if(r.disp==="hold") return "decide";
+    return "";
+  }
+  function everProblem(r){ var k = qcStatus(r.su).key; return k==="visfind" || k==="labout" || !!r.disp || !!(r.samp && r.samp.re) || !!(r.labHist && r.labHist.length); }
+  function casesOf(recs){
+    var by = {}, out = [];
+    recs.forEach(function(r){ if(!everProblem(r)) return; if(!by[r.mat]){ by[r.mat] = { mat:r.mat, open:false }; out.push(by[r.mat]); } });
+    out.forEach(function(c){ c.rolls = recs.filter(function(r){ return r.mat===c.mat; }); c.open = c.rolls.some(function(r){ return rollNeeds(r); }); });
+    return out;
+  }
+  function openCases(){ return casesOf(curRecs()).filter(function(c){ return c.open; }); }
+  function caseProblems(c){
+    var out = [];
+    c.rolls.forEach(function(r){ problemLines(r).forEach(function(x){ out.push(r.su+": "+x); }); var ho = histOut(r); if(ho.length) out.push(r.su+": hasil awal di luar batas ("+ho.join(", ")+")"); });
+    return out;
+  }
+  function labCell(r){
+    var sp = qcSpec(r.mat);
+    if(r.samp && !r.lab) return '<span class="tag warn">'+(r.samp.re ? 'Menunggu cek ulang lab' : 'Menunggu hasil lab')+'</span>';
+    if(!r.lab) return '<span class="tag dim">Belum dites lab</span>';
+    var v = qcVerdict(r), vals = QC_PARAMS.map(function(p){ var x = r.lab.vals[p.k], ok = sp ? qcInSpec(x, sp[p.k]) : null; return '<span class="'+(ok===false ? 'warn-t' : '')+'">'+p.n+' '+fmtN(x, 2)+'</span>'; }).join(" &middot; ");
+    var prev = r.labHist && r.labHist.length ? r.labHist[r.labHist.length-1] : null;
+    return '<span class="tag '+(v.state==="out" ? 'warn' : 'ok')+'">'+(prev ? 'Cek ulang: ' : 'Lab: ')+(v.state==="out" ? 'di luar spek' : 'dalam spek')+'</span><div class="note" style="margin:4px 0 0">'+vals+(prev ? '<br>sebelumnya: '+QC_PARAMS.map(function(p){ return p.n+' '+fmtN(prev.vals[p.k], 2); }).join(" &middot; ") : '')+'</div>';
+  }
+  function decCell(r){
+    if(r.disp==="hold") return '<span class="tag crit">Hold</span>';
+    if(r.disp==="reject") return '<span class="tag crit">Reject</span>';
+    if(r.disp==="release") return '<span class="tag ok">OK</span>';
+    return '<span class="tag dim">Belum diputuskan</span>';
+  }
+  function labForm(r){
+    return '<div class="labgrid" style="margin-top:8px">'+QC_PARAMS.map(function(p){ var sp = qcSpec(r.mat), hint = sp ? rngTxt(sp[p.k]) : ""; return '<label>'+p.n+' ('+p.u+')<input class="lab-in" inputmode="decimal" data-lab="'+p.k+'" data-su="'+esc(r.su)+'" placeholder="angka">'+(hint ? '<span style="text-transform:none; letter-spacing:0; font-family:var(--body); font-size:.72rem">batas: '+esc(hint)+'</span>' : '')+'</label>'; }).join("")+'<button type="button" class="primary" data-labsave="'+esc(r.su)+'" style="min-height:42px">Simpan hasil</button></div>';
+  }
+  function renderIssue(){
+    var all = casesOf(curRecs()), open = all.filter(function(c){ return c.open; }), done = all.filter(function(c){ return !c.open; }), h = toastHtml();
+    if(!all.length) return h+'<div class="card"><div class="msg show ok" style="margin:0">Tidak ada roll bermasalah di kedatangan ini.</div><p class="sub">Roll muncul di sini kalau ada temuan visual atau hasil lab di luar spek.</p></div>';
+    var c = QS.issue ? all.filter(function(x){ return x.mat===QS.issue; })[0] : null;
+    if(!c){
+      var card = function(x){ var ps = caseProblems(x), w = x.rolls.filter(function(r){ return rollNeeds(r)==="wait"; }).length, d = x.rolls.filter(function(r){ return rollNeeds(r)==="decide"; }).length;
+        return '<div class="rr"><div class="rr-top"><div><span class="rr-id">'+x.mat+'</span> <span class="note">'+esc(qcTypeLabel(x.mat))+'</span><div class="rr-meta">'+x.rolls.length+' roll di kedatangan ini'+(w ? ' &middot; <b>'+w+' menunggu cek ulang lab</b>' : '')+(d ? ' &middot; <b>'+d+' perlu keputusan / masih Hold</b>' : '')+'</div></div><div class="rr-act"><button type="button" class="primary" data-case="'+x.mat+'">'+(x.open ? 'Tangani' : 'Lihat')+'</button></div></div>'+(ps.length ? '<ul style="margin:0; padding-left:18px; font-size:.88rem">'+ps.map(function(p){ return '<li>'+esc(p)+'</li>'; }).join("")+'</ul>' : '')+'</div>'; };
+      h += '<div class="card"><h3>Perlu tindakan QC ('+open.length+')</h3>'+(open.length ? '<p class="sub">Satu kasus = satu no material dalam kedatangan ini. Tekan <b>Tangani</b> untuk memilih tindakan tiap roll.</p>'+open.map(card).join("") : '<div class="msg show ok" style="margin:0">Semua kasus sudah selesai diputuskan.</div>')+'</div>';
+      if(done.length) h += '<details class="more" style="margin-top:12px"><summary>Sudah selesai ('+done.length+')</summary><div style="display:flex; flex-direction:column; gap:8px; margin-top:10px">'+done.map(card).join("")+'</div></details>';
+      return h;
+    }
+    var a = qcArrRec(QS.arr), ps = caseProblems(c), sel = c.rolls.filter(function(r){ return QS.impSel[r.su]; }).length;
+    h += '<button type="button" class="back" data-case="">&larr; Semua kasus</button>';
+    h += '<div class="card"><h3>No material '+c.mat+' <span class="note" style="font-weight:400">'+esc(qcTypeLabel(c.mat))+'</span></h3>'+
+      '<p class="sub">Ini semua roll dengan <b>no material yang sama dalam 1 kedatangan</b> ('+esc(QS.arr)+(a.nopol ? ', truk '+esc(a.nopol) : '')+'). Karena datang bersama dan dari produksi yang sama, roll lain kemungkinan punya masalah yang sama.</p>'+
+      (ps.length ? '<div class="msg show warn" style="margin:0 0 10px"><b>Masalah:</b><br>'+ps.map(esc).join("<br>")+'</div>' : '')+
+      (function(){ var L = caseLeft(c), t = []; if(L.w) t.push(L.w+' roll menunggu hasil lab'); if(L.d) t.push(L.d+' roll belum diputuskan'); if(L.h) t.push(L.h+' roll masih Hold (putuskan OK atau Reject)'); return t.length ? '<div class="msg show info" style="margin:0 0 10px"><b>Supaya kasus selesai, masih kurang:</b> '+t.join(', ')+'.</div>' : ''; })()+
+      '<p class="sub" style="margin-bottom:6px"><b>Cara pakai:</b> centang roll, lalu pilih tindakan di bawah. <b>Cek lab ulang</b> = roll masuk antrean lab dan hasilnya diisi langsung di sini. <b>Hold / Reject / OK</b> = keputusan QC, bisa diubah lagi kapan saja.</p>'+
+      '<div class="bar-row" style="margin-bottom:8px"><button type="button" id="imp-all">Pilih semua</button><button type="button" id="imp-untested">Pilih yang belum dites</button><button type="button" id="imp-none">Kosongkan</button></div>'+
+      (function(){ var row = function(r){ var loc = qcLocate(r.su), isProb = problemLines(r).length || histOut(r).length, waiting = r.samp && !r.lab;
+        return '<div class="rr'+(QS.impSel[r.su] ? ' hl' : '')+'"><div class="rr-top" style="align-items:flex-start"><label style="display:flex; gap:10px; align-items:flex-start; cursor:pointer; flex:1"><input type="checkbox" data-imp="'+esc(r.su)+'"'+(QS.impSel[r.su] ? ' checked' : '')+' style="width:20px; height:20px; margin-top:3px"><div><span class="rr-id">'+esc(r.su)+'</span><div class="rr-meta">Lokasi: '+locHtml(r)+'</div><div style="margin-top:6px; display:flex; gap:6px; flex-wrap:wrap; align-items:center">'+decCell(r)+' '+labCell(r)+'</div></div></label></div>'+
+          (waiting ? '<div class="msg show info" style="margin:8px 0 0">Ambil sampel di: '+locHtml(r)+'</div><div class="note" style="margin:8px 0 0">Isi hasil '+(r.samp.re ? 'cek ulang ' : '')+'lab roll ini:</div>'+labForm(r) : '')+'</div>'; };
+        var isP = function(r){ return problemLines(r).length || histOut(r).length; }, src = c.rolls.filter(isP), oth = c.rolls.filter(function(r){ return !isP(r); });
+        return '<div class="grp-h crit">Sumber masalah ('+src.length+')</div><div style="display:flex; flex-direction:column; gap:8px">'+src.map(row).join("")+'</div>'+
+          '<div class="grp-h">Roll lain di kedatangan yang sama, no material sama ('+oth.length+')</div><p class="sub" style="margin:0 0 8px">Belum terbukti bermasalah, tapi datang bersama roll di atas. Pilih yang perlu dicek lab ulang atau ditahan.</p><div style="display:flex; flex-direction:column; gap:8px">'+(oth.length ? oth.map(row).join("") : '<div class="note">Tidak ada roll lain.</div>')+'</div>'; })()+
+      '<div class="actbar"><div class="note" style="margin:0 0 6px"><b>'+sel+' roll dipilih</b></div><input type="text" id="imp-note" placeholder="alasan / catatan (opsional)"><div class="bar-row" style="margin-top:8px"><button type="button" class="primary" id="imp-recheck">Cek lab ulang</button><button type="button" class="badbtn" id="imp-hold">Hold</button><button type="button" class="badbtn" id="imp-reject">Reject</button><button type="button" class="okbtn" id="imp-release">OK</button></div></div></div>';
+    return h;
+  }
+
+  /* ---------- tab 4 & 5 ---------- */
+  function renderAll(){
+    var recs = curRecs(), h = toastHtml();
+    if(!recs.length) return h+'<div class="card"><div class="empty">Belum ada ID roll di kedatangan ini.</div></div>';
+    return h+'<div class="card"><h3>Semua roll kedatangan '+esc(QS.arr)+'</h3><div class="tbl-wrap"><table class="opt-table"><thead><tr><th>ID roll</th><th>No material</th><th>Posisi sekarang</th><th>Status QC</th><th></th></tr></thead><tbody>'+
+      recs.map(function(x){ var l = qcLocate(x.su); return '<tr><td class="mono"><b>'+esc(x.su)+'</b>'+(x.samp ? ' <span class="tag info">sampel</span>' : '')+'</td><td>'+x.mat+'</td><td class="mono">'+esc(l.where)+'</td><td class="wrapc">'+qcTag(x.su)+'</td><td><button type="button" data-issue="'+esc(x.su)+'">Tangani</button></td></tr>'; }).join("")+'</tbody></table></div></div>';
+  }
+  function rng(v){ return v ? [v[0]===null ? "" : v[0], v[1]===null ? "" : v[1]] : ["", ""]; }
+  function renderSet(){
+    return toastHtml()+'<div class="card"><h3>Spek per no material</h3><p class="sub">Dipakai hanya sebagai pembanding hasil lab (bukan keputusan otomatis). Kosong = tidak dibatasi. Satuan: mm, N/m, g/m&sup2;, sesuaikan dengan alat lab.</p><div><button type="button" id="spec-demo">Isi spek contoh (angka demo)</button></div>'+
+      '<div class="tbl-wrap"><table class="opt-table"><thead><tr><th>No material</th>'+QC_PARAMS.map(function(p){ return '<th>'+p.n+' min / maks</th>'; }).join("")+'<th></th></tr></thead><tbody>'+
+      MATS.map(function(m){ var sp = qcSpec(m.code); return '<tr><td class="mono"><b>'+m.code+'</b> <span class="note">'+esc(m.name)+'</span></td>'+QC_PARAMS.map(function(p){ var v = rng(sp && sp[p.k]); return '<td><input class="lab-in" style="width:70px" inputmode="decimal" data-sp="'+m.code+'|'+p.k+'|0" value="'+v[0]+'"> <input class="lab-in" style="width:70px" inputmode="decimal" data-sp="'+m.code+'|'+p.k+'|1" value="'+v[1]+'"></td>'; }).join("")+'<td><button type="button" data-spsave="'+m.code+'">Simpan</button></td></tr>'; }).join("")+'</tbody></table></div></div>'+
+      '<div class="card"><h3>Data contoh</h3><p class="sub">Membuat kedatangan demo dari roll yang sudah ada di gudang simulasi, lengkap dengan nopol dan spek contoh.</p><div><button type="button" id="act-demo">Buat data contoh</button></div></div>'+
+      '<div class="card"><h3>Reset data</h3><p class="sub">Data di halaman ini tersimpan di browser kamu. Pilih yang mau dikosongkan:</p>'+
+      '<div class="rr"><div><b>Reset data QC saja</b><div class="rr-meta">Menghapus semua catatan QC (visual, sampel, hasil lab, keputusan), data kedatangan QC, spek, dan tugas cek ulang. Isi gudang tetap.</div></div><div class="rr-act">'+(QS.confirm==="qc" ? '<button type="button" class="badbtn" id="reset-do">Ya, hapus data QC</button><button type="button" id="reset-no">Batal</button>' : '<button type="button" class="badbtn" id="reset-qc">Reset data QC</button>')+'</div></div>'+
+      '<div class="rr"><div><b>Reset semua (gudang + QC)</b><div class="rr-meta">Mengembalikan gudang simulasi ke isi awal dan menghapus semua tugas, permintaan ambil, dan data QC.'+(STORE.mode==="fb" ? ' <b class="warn-t">Mode online: ini mengosongkan data bersama untuk semua perangkat.</b>' : '')+'</div></div><div class="rr-act">'+(QS.confirm==="all" ? '<button type="button" class="badbtn" id="reset-do">Ya, reset semuanya</button><button type="button" id="reset-no">Batal</button>' : '<button type="button" class="badbtn" id="reset-all">Reset semua</button>')+'</div></div></div>';
+  }
+
+  function render(){
+    $("#store-st").innerHTML = storeBadge(); ensureArr();
+    var v = QS.view; if(v==="arr" && !QS.arr) v = QS.view = "home";
+    if(v==="arr"){
+      renderBar(); renderNext(); renderTabs();
+      var f = { visual:renderVisual, lab:renderLab, issue:renderIssue, all:renderAll }[QS.tab] || renderVisual;
+      $("#body").innerHTML = f();
+    } else {
+      $("#bar").innerHTML = ""; $("#next").innerHTML = ""; $("#tabs").innerHTML = "";
+      var back = (v==="new" || v==="set") ? '<button type="button" class="back" data-goto="home">&larr; Semua kedatangan</button>' : "";
+      $("#body").innerHTML = back + (v==="new" ? renderNew() : v==="set" ? renderSet() : renderHome());
+    }
+  }
+  function go(tab){
+    if(tab==="home" || tab==="new" || tab==="set") QS.view = tab; else { QS.view = "arr"; QS.tab = tab; }
+    render(); if(window.scrollTo) window.scrollTo({ top:0 }); if(tab==="visual") focusScan();
+  }
+
+  function arrStat(arr){
+    var rs = qcRecsOf(arr), o = { n:rs.length, vis:0, samp:0, lab:0, wait:0, pend:0, dec:0 };
+    rs.forEach(function(r){ if(r.vis) o.vis++; if(r.samp){ o.samp++; if(r.samp.ts && !r.lab) o.wait++; } if(r.lab) o.lab++; }); o.pend = casesOf(rs).filter(function(c){ return c.open; }).length;;
+    return o;
+  }
+  function renderHome(){
+    var as = qcArrivals(), h = toastHtml();
+    h += '<div class="flow"><span><b>1</b>Surat jalan</span><span><b>2</b>Scan roll</span><span><b>3</b>Hasil lab</span><span><b>4</b>Ada masalah? Tindak lanjut</span></div>';
+    if(!as.length){
+      h += '<div class="card empty-big"><h3 style="margin-top:0">Belum ada kedatangan</h3><p>Mulai dengan mencatat surat jalan truk yang baru datang.</p><button type="button" class="primary" data-goto="new" style="min-height:48px; padding:0 22px">+ Kedatangan baru</button><div style="margin-top:14px"><button type="button" id="act-demo">Coba dulu dengan data contoh</button></div></div>';
+    } else {
+      h += '<div class="home-head"><h2>Kedatangan</h2><button type="button" class="primary" data-goto="new" style="min-height:44px">+ Kedatangan baru</button></div>';
+      as.slice().reverse().forEach(function(x){
+        var a = qcArrRec(x.arr), st = arrStat(x.arr), tgt = (a.expect && a.expect.length) ? a.expect.length : (a.sjCount||0);
+        h += '<button type="button" class="arr-card" data-open-arr="'+esc(x.arr)+'"><div class="ttl"><span>'+esc(x.arr)+'</span><i>Buka &rsaquo;</i></div><div class="meta">'+esc(a.nopol||"no polisi –")+' &middot; '+esc(a.supplier||"supplier –")+'</div><div class="chips"><span>'+st.n+(tgt ? ' / '+tgt : '')+' roll discan</span><span'+(st.n && st.vis===st.n ? ' class="good"' : '')+'>visual '+st.vis+'/'+st.n+'</span>'+(st.samp ? '<span>lab '+st.lab+'/'+st.samp+'</span>' : '')+(st.pend ? '<span class="warn">'+st.pend+' kasus perlu tindakan</span>' : '')+'</div></button>';
+      });
+    }
+    h += '<p style="margin-top:18px"><button type="button" data-goto="set">Pengaturan, spek material &amp; reset data</button></p>';
+    return h;
+  }
+
+  /* ---------- aksi ---------- */
+  function visOk(su){
+    var r = qcRec(su); if(!r) return; r.vis = { ts:Date.now(), flags:[], note:"" }; QS.open = ""; QS.hl = ""; saveState();
+    toast("ok", '<b>'+esc(su)+'</b> tercatat visual OK.');
+    render();
+  }
+  function visSave(su){
+    var r = qcRec(su); if(!r) return;
+    var flags = Array.prototype.map.call(document.querySelectorAll("#body [data-flag]"), function(c){ return c.checked ? c.getAttribute("data-flag") : null; }).filter(Boolean);
+    if(!flags.length){ toast("crit", "Centang minimal satu temuan, atau tekan Batal lalu Visual OK."); return render(); }
+    r.vis = { ts:Date.now(), flags:flags, note:($("#v-note") ? $("#v-note").value.trim() : "") }; delete QS.flags[su]; QS.open = ""; saveState();
+    toast("warn", 'Temuan <b>'+esc(su)+'</b> tersimpan: '+esc(flags.join(", "))+'. Roll ini masuk tab 3 (Perlu tindakan).');
+    render();
+  }
+  function selectRoll(code){
+    var r = findRoll(code);
+    if(!r){ QS.hl = ""; toast("crit", 'ID roll <b>'+esc(String(code).toUpperCase())+'</b> tidak ada di daftar surat jalan. Cocokkan dengan kiriman (bisa roll yang bukan bagian kedatangan ini).'); }
+    else { if(r.arr!==QS.arr) QS.arr = r.arr; QS.hl = r.su; QS.view = "arr"; QS.tab = "visual"; if(!r.vis) QS.open = ""; toast("info", r.vis ? '<b>'+esc(r.su)+'</b> sudah dicek ('+esc(qcStatus(r.su).label)+'). Buka "Sudah dicek" kalau mau mengubah.' : '<b>'+esc(r.su)+'</b> ditemukan. Tekan Visual OK atau Ada temuan.'); }
+    render();
+    var el = QS.hl ? document.getElementById("row-"+QS.hl) : null; if(el && el.scrollIntoView) el.scrollIntoView({ block:"center" });
+  }
+  function saveLab(su){
+    var r = qcRec(su); if(!r) return; var vals = {}, any = false;
+    QC_PARAMS.forEach(function(p){ var el = document.querySelector('[data-lab="'+p.k+'"][data-su="'+su+'"]'); var v = el ? num(el.value) : null; vals[p.k] = v===null || isNaN(v) ? "" : v; if(vals[p.k]!=="") any = true; });
+    if(!any){ toast("crit", "Isi minimal satu angka hasil lab."); return render(); }
+    r.lab = { ts:Date.now(), vals:vals, note:"" }; saveState();
+    var v = qcVerdict(r);
+    var reTxt = r.samp && r.samp.re;
+    if(reTxt){ toast(v.state==="out" ? "warn" : "ok", 'Hasil cek ulang <b>'+esc(su)+'</b> tersimpan: <b>'+(v.state==="out" ? 'masih di luar spek ('+esc(v.out.join(", "))+')' : 'dalam spek')+'</b>. Sekarang pilih keputusan: OK, Hold, atau Reject.'); afterCaseAction(); render(); return; }
+    toast(v.state==="out" ? "warn" : (v.state==="ok" ? "ok" : "info"), v.state==="out" ? 'Hasil <b>'+esc(su)+'</b> tersimpan. <b>Di luar spek: '+esc(v.out.join(", "))+'</b>. Roll ini masuk tab 3 (Perlu tindakan). Ini hanya pembanding, keputusan tetap di QC.' : (v.state==="ok" ? 'Hasil <b>'+esc(su)+'</b> tersimpan, dalam spek.' : 'Hasil <b>'+esc(su)+'</b> tersimpan. Spek no material ini belum diisi (menu Pengaturan di halaman Kedatangan), jadi belum ada pembanding.'));
+    render();
+  }
+  function impSelected(){ return Object.keys(QS.impSel).filter(function(k){ return QS.impSel[k]; }); }
+  function syncImp(){ Array.prototype.forEach.call(document.querySelectorAll("#body [data-imp]"), function(c){ QS.impSel[c.getAttribute("data-imp")] = c.checked; }); }
+  function disp(kind){
+    syncImp(); var sel = impSelected(), note = $("#imp-note") ? $("#imp-note").value.trim() : "";
+    if(!sel.length){ toast("crit", "Centang dulu ID roll di tabel."); return render(); }
+    sel.forEach(function(su){ qcSetDisp(su, kind, note); }); saveState(); QS.impSel = {};
+    toast("ok", sel.length+' ID roll diset <b>'+(kind==="hold" ? "TAHAN (Hold)" : (kind==="reject" ? "REJECT" : "OK"))+'</b>.'+(kind!=="release" ? ' Saat roll ini diambil untuk produksi akan muncul peringatan merah.' : ''));
+    afterCaseAction();
+    render();
+  }
+
+  document.addEventListener("click", function(e){
+    var t = e.target.closest ? e.target.closest("button") : e.target; if(!t || t.tagName!=="BUTTON") return;
+    var id = t.id, g = function(a){ return t.getAttribute(a); };
+    if(g("data-open-arr")){ QS.arr = g("data-open-arr"); QS.issue = ""; QS.impSel = {}; QS.open = ""; QS.hl = ""; QS.last = ""; QS.view = "arr"; var nx = nextStep(); QS.tab = (nx && nx.tab && nx.tab!=="new") ? nx.tab : "visual";  render(); if(window.scrollTo) window.scrollTo({ top:0 }); if(QS.tab==="visual") focusScan(); return; }
+    if(g("data-goto")){ if(g("data-goto")==="issue"){ QS.issue = ""; QS.impSel = {}; } go(g("data-goto")); return; }
+    if(g("data-unreg")){ var ur = qcRec(g("data-unreg")); if(ur){ TASKS = TASKS.filter(function(x){ return x!==ur; }); saveState(); QS.last = ""; QS.open = ""; toast("info", "Scan "+esc(ur.su)+" dibatalkan."); render(); focusScan(); } return; }
+    if(id==="nf-go"){ createArrival(); return; }
+    if(id==="sim-3"){ simScan(3); return; }
+    if(id==="sim-8"){ simScan(8); return; }
+    if(g("data-vok")){ visOk(g("data-vok")); return; }
+    if(g("data-vfind")){ QS.open = g("data-vfind"); QS.flags[QS.open] = QS.flags[QS.open] || []; render(); return; }
+    if(g("data-vsave")){ visSave(g("data-vsave")); return; }
+    if(g("data-vcancel")){ QS.open = ""; render(); return; }
+    if(g("data-vundo")){ var ru = qcRec(g("data-vundo")); if(ru){ ru.vis = null; saveState(); toast("info", "Cek visual "+esc(ru.su)+" dibuka lagi."); render(); } return; }
+    if(g("data-labtog")){ var rl = qcRec(g("data-labtog")); if(rl && !rl.lab){ rl.samp = rl.samp ? null : { plan:true, ts:Date.now(), tag:"" }; QS.msg = null; saveState(); render(); } return; }
+    if(g("data-labsave")){ saveLab(g("data-labsave")); return; }
+    if(e.target.closest("[data-case]")){ QS.issue = e.target.closest("[data-case]").getAttribute("data-case"); QS.impSel = {}; QS.view = "arr"; QS.tab = "issue"; render(); if(window.scrollTo) window.scrollTo({ top:0 }); return; }
+    if(g("data-spsave")){
+      var code = g("data-spsave"), sp = {};
+      QC_PARAMS.forEach(function(p){ var a = num(document.querySelector('[data-sp="'+code+'|'+p.k+'|0"]').value), b = num(document.querySelector('[data-sp="'+code+'|'+p.k+'|1"]').value); sp[p.k] = (a===null || isNaN(a)) && (b===null || isNaN(b)) ? null : [isNaN(a) ? null : a, isNaN(b) ? null : b]; });
+      qcSetSpec(code, sp); saveState(); toast("ok", "Spek "+code+" tersimpan."); render(); return;
+    }
+    if(id==="arr-save"){ var a = qcArrRec(QS.arr); a.nopol = $("#arr-nopol").value.trim().toUpperCase(); a.supplier = $("#arr-sup").value.trim(); saveState(); toast("ok", "Data kedatangan tersimpan."); render(); return; }
+    if(id==="arr-start"){ var n = qcEnsureArrival(QS.arr); saveState(); toast("ok", n+" ID roll siap dicek."); render(); return; }
+    if(id==="act-demo"){ demoArrival(); render(); return; }
+    if(id==="arr-plan"){ var k = qcPlanSamples(QS.arr); saveState(); toast(k ? "ok" : "info", k ? k+" roll dipilih acak dan masuk ke lab (langkah 2)." : "Jumlah roll untuk lab sudah cukup."); render(); return; }
+    if(id==="arr-unplan"){ curRecs().forEach(function(r){ if(r.samp && !r.lab) r.samp = null; }); QS.msg = null; saveState(); render(); return; }
+    if(id==="v-go"){ scanCode($("#v-code").value); return; }
+    if(id==="v-cam"){ openCam("Scan beruntun", "Arahkan kamera ke barcode tiap roll. Kamera tetap terbuka; tekan Tutup kalau selesai.", function(code){ return scanCode(code, false); }, true); return; }
+    if(id==="imp-all"){ curRecs().forEach(function(r){ if(r.mat===QS.issue) QS.impSel[r.su] = true; }); render(); return; }
+    if(id==="imp-untested"){ QS.impSel = {}; curRecs().forEach(function(r){ if(r.mat===QS.issue && !r.lab && !(r.labHist && r.labHist.length) && !r.samp) QS.impSel[r.su] = true; }); render(); return; }
+    if(id==="imp-none"){ QS.impSel = {}; render(); return; }
+    if(id==="imp-recheck"){
+      syncImp(); var rs = impSelected().map(qcRec).filter(Boolean); if(!rs.length){ toast("crit", "Centang dulu roll yang mau dicek lab ulang."); return render(); }
+      var n = 0; rs.forEach(function(r){ if(r.samp && !r.lab) return; if(r.lab){ r.labHist = (r.labHist||[]).concat([r.lab]); r.lab = null; } r.samp = { plan:true, ts:Date.now(), tag:"", re:true }; r.ts = Date.now(); n++; });
+      saveState(); QS.impSel = {};
+      toast("ok", n ? '<b>'+n+' roll</b> masuk cek ulang lab, status jadi <b>Menunggu cek ulang lab</b>. Isi hasilnya langsung di bawah (juga muncul di tab 2 Hasil lab).' : 'Roll yang dipilih sudah menunggu lab.'); render(); return;
+    }
+    if(id==="imp-hold"){ disp("hold"); return; }
+    if(id==="imp-reject"){ disp("reject"); return; }
+    if(id==="imp-release"){ disp("release"); return; }
+    if(id==="reset-qc"){ QS.confirm = "qc"; render(); return; }
+    if(id==="reset-all"){ QS.confirm = "all"; render(); return; }
+    if(id==="reset-no"){ QS.confirm = ""; render(); return; }
+    if(id==="reset-do"){
+      var kind = QS.confirm; QS.confirm = "";
+      if(kind==="all"){ resetAll(); }
+      else { TASKS = TASKS.filter(function(x){ return !/^qc/.test(x.kind||""); }); saveState(); }
+      QS.arr = ""; QS.issue = ""; QS.impSel = {}; QS.open = ""; QS.hl = ""; QS.flags = {}; QS.view = "set";
+      toast("ok", kind==="all" ? "Semua data direset: gudang kembali ke isi awal dan data QC kosong." : "Data QC dikosongkan. Gudang tidak diubah.");
+      render(); return;
+    }
+    if(id==="spec-demo"){ qcDemoSpec(); saveState(); toast("ok", "Spek contoh terisi (angka demo, ganti dengan spek asli)."); render(); return; }
+  });
+  document.addEventListener("change", function(e){
+    var t = e.target;
+    if(t.id==="v-mat"){ QS.mat = t.value; return; }
+    if(t.id==="v-auto"){ QS.autoOk = t.checked; return; }
+    if(t.id==="arr-sel"){ QS.arr = t.value; QS.issue = ""; QS.impSel = {}; QS.open = ""; render(); return; }
+    if(t.getAttribute && t.getAttribute("data-flag") && QS.open){ QS.flags[QS.open] = Array.prototype.map.call(document.querySelectorAll("#body [data-flag]"), function(c){ return c.checked ? c.getAttribute("data-flag") : null; }).filter(Boolean); return; }
+    if(t.getAttribute && t.getAttribute("data-imp")){ syncImp(); render(); return; }
+  });
+  document.addEventListener("keydown", function(e){ if(e.key==="Enter" && e.target.id==="v-code"){ e.preventDefault(); scanCode(e.target.value); } });
+
+  initStore(function(why){
+    var ae = document.activeElement;
+    if(why==="remote" && ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)){ $("#store-st").innerHTML = storeBadge(); return; }
+    render();
+  });
+  render();
+})();
+</script>
+</body>
+</html>
