@@ -1,0 +1,945 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>QC Incoming</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../jrt/jrt.css">
+<style>
+  .wrap{max-width:980px}
+  .howto{display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin:12px 0 4px}
+  .howto div{background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:9px 11px; font-size:.82rem; line-height:1.35}
+  .howto b{display:block; font-family:var(--mono); font-size:.66rem; letter-spacing:.06em; text-transform:uppercase; color:var(--accent); margin-bottom:2px}
+  @media (max-width:640px){ .howto{grid-template-columns:1fr 1fr} }
+  .bar{background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:12px 14px; display:flex; flex-direction:column; gap:10px; margin-top:14px}
+  .bar-row{display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end}
+  .bar-row label{display:flex; flex-direction:column; gap:3px; font-family:var(--mono); font-size:.64rem; text-transform:uppercase; letter-spacing:.06em; color:var(--ink-dim)}
+  .bar input[type=text], .bar select, .card input[type=text], .card textarea, .card select{font-family:var(--body); font-size:.95rem; padding:9px 10px; border-radius:8px; border:1px solid var(--line); background:var(--surface-2); color:var(--ink)}
+  .prog3{display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:8px}
+  .prog3 .p{background:var(--surface-2); border-radius:8px; padding:8px 10px}
+  .prog3 .p .t{font-family:var(--mono); font-size:.64rem; text-transform:uppercase; letter-spacing:.06em; color:var(--ink-dim)}
+  .prog3 .p .n{font-weight:600; font-size:1.05rem}
+  .prog3 .p .b{height:5px; border-radius:3px; background:var(--line); margin-top:5px; overflow:hidden}
+  .prog3 .p .b i{display:block; height:100%; background:var(--ok)}
+  .next{border:2px solid var(--accent); border-radius:12px; padding:12px 14px; margin-top:12px; display:flex; gap:12px; align-items:center; justify-content:space-between; flex-wrap:wrap; background:color-mix(in srgb, var(--accent) 7%, var(--surface))}
+  .next .lbl{font-family:var(--mono); font-size:.64rem; text-transform:uppercase; letter-spacing:.08em; color:var(--accent)}
+  .next .txt{font-size:1rem; font-weight:500}
+  .next.done{border-color:var(--ok); background:color-mix(in srgb, var(--ok) 9%, var(--surface))}
+  .next.done .lbl{color:var(--ok)}
+  .tabs{display:flex; gap:6px; flex-wrap:wrap; margin:14px 0 0}
+  .tabs button{flex:1 1 150px; min-height:46px; font-weight:600; display:flex; align-items:center; justify-content:center; gap:7px}
+  .tabs button.on{background:var(--ink); color:var(--bg, #fff); border-color:var(--ink)}
+  .tabs .badge{font-family:var(--mono); font-size:.7rem; background:var(--crit); color:#fff; border-radius:99px; padding:1px 7px}
+  .card{background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:14px 16px; display:flex; flex-direction:column; gap:10px; margin-top:12px}
+  .card h3{margin:0; font-size:1rem}
+  .card .sub{margin:0; font-size:.82rem; color:var(--ink-dim)}
+  .rr{border:1px solid var(--line); border-radius:10px; padding:10px 12px; display:flex; flex-direction:column; gap:8px; background:var(--surface)}
+  .rr.hl{border-color:var(--accent); box-shadow:0 0 0 2px color-mix(in srgb, var(--accent) 25%, transparent)}
+  .rr-top{display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; align-items:center}
+  .rr-id{font-family:var(--mono); font-weight:600; font-size:1.02rem}
+  .rr-meta{font-size:.8rem; color:var(--ink-dim)}
+  .rr-act{display:flex; gap:8px; flex-wrap:wrap}
+  .rr-act button{min-height:42px; padding:0 16px; font-weight:600}
+  button.okbtn{background:var(--ok); border-color:var(--ok); color:#fff}
+  button.badbtn{border-color:var(--warn); color:var(--warn)}
+  .flagbox{display:flex; gap:8px; flex-wrap:wrap}
+  .flagbox label{display:flex; align-items:center; gap:6px; font-size:.88rem; padding:8px 11px; border:1px solid var(--line); border-radius:8px; background:var(--surface-2)}
+  .lab-in{width:92px; font-family:var(--mono); font-size:.95rem; padding:8px; border-radius:8px; border:1px solid var(--line); background:var(--surface-2); color:var(--ink)}
+  .labgrid{display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end}
+  .labgrid label{display:flex; flex-direction:column; gap:3px; font-family:var(--mono); font-size:.64rem; text-transform:uppercase; color:var(--ink-dim)}
+  .samplelabel{font-family:var(--mono); font-size:.92rem; padding:10px 12px; border:1px dashed var(--ink-dim); border-radius:8px; background:var(--surface-2)}
+  .step{display:flex; gap:10px; align-items:flex-start}
+  .step .no{flex:none; width:26px; height:26px; border-radius:50%; background:var(--ink); color:var(--bg, #fff); display:flex; align-items:center; justify-content:center; font-family:var(--mono); font-size:.8rem; font-weight:600}
+  .opt-table td{vertical-align:middle}
+  .opt-table td.wrapc{white-space:normal}
+  .opt-table tbody tr{cursor:default}
+  details.more{border:1px solid var(--line); border-radius:10px; padding:8px 12px; background:var(--surface)}
+  details.more summary{cursor:pointer; font-weight:600; font-size:.9rem}
+  .empty{padding:14px; text-align:center; color:var(--ink-dim); font-size:.9rem}
+
+  .bar:empty{display:none}
+  .back{align-self:flex-start; text-align:left; padding-left:0; border:0; background:none; color:var(--accent); font-weight:600; font-size:.95rem; padding:10px 0 4px; min-height:40px; cursor:pointer; box-shadow:none}
+  .flow{display:flex; flex-wrap:wrap; gap:6px; margin:14px 0 4px; font-size:.82rem; color:var(--ink-dim)}
+  .flow span{background:var(--surface); border:1px solid var(--line); border-radius:99px; padding:5px 11px}
+  .flow span b{color:var(--accent); margin-right:4px}
+  .home-head{display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin:16px 0 8px}
+  .home-head h2{margin:0; font-family:var(--head); font-size:1.25rem; text-transform:uppercase; letter-spacing:.02em}
+  .arr-card{display:block; width:100%; text-align:left; background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:13px 14px; margin-bottom:10px; cursor:pointer; box-shadow:none}
+  .arr-card:hover{border-color:var(--accent)}
+  .arr-card .ttl{display:flex; justify-content:space-between; gap:8px; align-items:center; font-weight:600; font-size:1.05rem}
+  .arr-card .ttl i{font-style:normal; color:var(--accent); font-size:.85rem; font-weight:600}
+  .arr-card .meta{font-size:.84rem; color:var(--ink-dim); margin:3px 0 8px}
+  .arr-card .chips{display:flex; gap:6px; flex-wrap:wrap}
+  .arr-card .chips span{font-family:var(--mono); font-size:.72rem; background:var(--surface-2); border:1px solid var(--line); border-radius:99px; padding:3px 9px}
+  .arr-card .chips span.warn{background:var(--crit); color:#fff; border-color:var(--crit)}
+  .arr-card .chips span.good{color:var(--ok, #1f7a3a)}
+  .arr-head{margin:2px 0 4px}
+  .arr-head .t{font-family:var(--head); font-size:1.5rem; text-transform:uppercase; letter-spacing:.02em; line-height:1.1}
+  .empty-big{text-align:center; padding:26px 12px}
+  .empty-big p{margin:0 0 14px; color:var(--ink-dim)}
+  .actbar{position:sticky; bottom:0; z-index:5; margin-top:12px; padding:12px; background:var(--surface); border:2px solid var(--accent); border-radius:12px; box-shadow:0 -4px 14px rgba(0,0,0,.08)}
+  .grp-h{font-family:var(--mono); font-size:.72rem; text-transform:uppercase; letter-spacing:.06em; color:var(--ink-dim); margin:14px 0 6px; padding-top:10px; border-top:1px solid var(--line)}
+  .grp-h.crit{color:var(--crit); border-top:0; padding-top:0}
+  .chip{min-height:30px; padding:2px 10px; border-radius:99px; font-size:.78rem; font-family:var(--mono); background:var(--surface-2); border:1px solid var(--line); box-shadow:none; cursor:pointer}
+  .vischk{border:2px solid var(--accent)}
+  .vk{font-family:var(--mono); font-size:.64rem; letter-spacing:.08em; color:var(--accent)}
+  .vprog{text-align:right; line-height:1.1}
+  .vprog b{font-size:1.5rem; font-family:var(--head)}
+  .vprog span{display:block; font-size:.7rem; color:var(--ink-dim)}
+  .vrow{display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; padding:10px 0; border-top:1px solid var(--line)}
+  .vq{flex:1 1 110px; display:flex; flex-direction:column}
+  .vq span{font-size:.78rem; color:var(--ink-dim)}
+  .vbtn{display:flex; gap:6px; flex:0 1 178px}
+  .vb{flex:1; min-width:0; padding-left:6px; padding-right:6px; white-space:nowrap; min-height:46px; font-weight:600}
+  .vb.ok.on{background:var(--ok); color:#fff; border-color:var(--ok)}
+  .vb.bad.on{background:var(--crit); color:#fff; border-color:var(--crit)}
+  .vrow.none{box-shadow:inset 3px 0 0 var(--warn); padding-left:9px}
+  .v-arr header.top{display:none}
+  .v-focus .topnav, .v-focus footer{display:none}
+  .v-focus .back{margin-top:0}
+  @media (max-width:520px){
+    .v-arr .prog3{grid-template-columns:repeat(3,1fr); gap:6px}
+    .v-arr .prog3 .p{padding:7px 8px}
+    .v-arr .prog3 .note{display:block; font-size:.68rem}
+    .v-arr .arr-head .rr-meta{font-size:.8rem}
+    .vrow{flex-wrap:nowrap; padding:8px 0}
+    .vq{min-width:0; flex:1 1 0}
+    .vq span{font-size:.72rem}
+    .vbtn{flex:0 0 160px} .vb.ok{flex:0 0 66px}
+  }
+  /* ===== tampilan HP: satu bentuk untuk semua daftar ===== */
+  .msg{font-size:.9rem; line-height:1.45; color:var(--ink) !important; padding:11px 13px; border-left:4px solid var(--line); margin-top:12px}
+  .msg.ok{border-left-color:var(--ok)} .msg.warn{border-left-color:var(--warn)} .msg.crit{border-left-color:var(--crit)} .msg.info{border-left-color:var(--info)}
+  .tag{font-family:var(--body); font-size:.76rem; font-weight:600; padding:2px 9px; white-space:normal; display:inline-block}
+  .card{padding:16px} .card h3{font-size:1.05rem; text-transform:none; letter-spacing:0} .card .sub{font-size:.88rem; line-height:1.45}
+  input, select, textarea{font-size:16px !important}
+  button.wide{width:100%; min-height:46px; font-size:.92rem} button.big{min-height:54px; font-size:1.02rem}
+  button.plain{border:0; background:none; color:var(--ink-dim); text-decoration:underline; text-underline-offset:3px}
+  .two{display:grid; grid-template-columns:1fr 1fr; gap:8px} .two button{min-height:46px}
+  .bar{background:none; border:0; padding:0; margin-top:4px; gap:2px}
+  .arr-head .t{font-size:1.45rem; text-transform:none; font-weight:600}
+  .rr-meta{font-size:.86rem}
+  .tabs{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:12px}
+  .tabs button.stp{display:flex; flex-direction:column; align-items:flex-start; justify-content:flex-start; gap:3px; padding:10px; min-height:78px; text-align:left; border-radius:12px; min-width:0}
+  .stp span{font-size:.76rem; font-weight:600; line-height:1.25; color:var(--ink-dim)} .stp b{font-size:1.08rem; margin-top:auto; white-space:nowrap}
+  .stp i{display:block; width:100%; height:4px; border-radius:3px; background:var(--line); overflow:hidden} .stp u{display:block; height:100%; background:var(--ok)}
+  .tabs button.stp.on{background:var(--surface); color:var(--ink); border:2px solid var(--accent); padding:9px} .stp.on span{color:var(--accent)} .stp.bad b{color:var(--crit)}
+  .next{padding:12px 14px; flex-wrap:nowrap} .next .txt{font-size:.92rem; line-height:1.4} .next button{min-height:44px; flex:none; max-width:46%}
+  .fld{display:flex; flex-direction:column; gap:5px; font-size:.86rem; font-weight:600}
+  .inrow{display:flex; gap:8px} .inrow input{flex:1 1 0; min-width:0} .inrow button{min-height:46px; padding:0 16px}
+  details.mini summary{cursor:pointer; font-size:.88rem; color:var(--ink-dim); padding:6px 0; font-weight:600}
+  .seg{display:flex; gap:4px; background:var(--surface-2); border-radius:10px; padding:4px}
+  .seg button{flex:1 1 0; min-width:0; border:0; background:none; min-height:52px; padding:4px 2px; font-size:.76rem; color:var(--ink-dim); border-radius:8px; line-height:1.25}
+  .seg button b{display:block; font-size:1.1rem; color:var(--ink)} .seg button.on{background:var(--surface); color:var(--ink); box-shadow:0 1px 4px rgba(0,0,0,.16)}
+  .mgrp{display:flex; flex-direction:column; border:1px solid var(--line); border-radius:12px; overflow:hidden}
+  .mh{display:flex; justify-content:space-between; align-items:center; gap:10px} .mgrp .mh{background:var(--surface-2); padding:10px 12px}
+  .mh b{display:block; font-size:1rem} .mh span{font-size:.84rem; color:var(--ink-dim)} .mh i{font-style:normal; font-weight:600; font-size:.86rem; white-space:nowrap}
+  .rl{display:flex; align-items:center; gap:10px; padding:11px 12px; border-top:1px solid var(--line)}
+  .rl-main{flex:1 1 0; min-width:0; display:flex; flex-direction:column; align-items:flex-start; gap:4px; text-align:left; border:0; background:none; padding:0; color:var(--ink); font-weight:400}
+  .rl-id{font-family:var(--mono); font-weight:600; font-size:1.05rem; display:block} .rl-sub{font-size:.84rem; color:var(--ink-dim); line-height:1.4; display:block; font-weight:400} .rl-tag{display:flex; gap:5px; flex-wrap:wrap}
+  .rl-go{font-size:.82rem; color:var(--accent); font-weight:600}
+  .rl-act{flex:none; max-width:42%} .rl-act button{min-height:44px; padding:6px 13px} .on-lab{border-color:var(--ok); color:var(--ok)}
+  .labbar{display:flex; align-items:center; justify-content:space-between; gap:10px; background:var(--surface-2); border-radius:10px; padding:10px 12px} .labbar b{display:block} .labbar span{font-size:.82rem; color:var(--ink-dim)} .labbar button{min-height:44px; flex:none}
+  .find{width:100%; box-sizing:border-box; min-height:46px; padding:9px 12px; border-radius:10px; border:1px solid var(--line); background:var(--surface); color:var(--ink); font-family:var(--body)}
+  .acc{border:1px solid var(--line); border-radius:12px; padding:12px; display:flex; flex-direction:column; gap:10px} .acc.on{border-color:var(--accent); box-shadow:0 0 0 1px var(--accent)} .acc p{margin:0}
+  .acc-h{display:flex; flex-direction:column; align-items:flex-start; gap:4px; text-align:left; border:0; background:none; padding:0; width:100%; min-height:44px; color:var(--ink)}
+  .lf{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px}
+  .lf label, .lf>div{display:flex; flex-direction:column; gap:4px; min-width:0} .lf span{font-size:.8rem; font-weight:600} .lf small{font-size:.74rem; color:var(--ink-dim); line-height:1.3}
+  .lf input, .sp3 input{width:100%; box-sizing:border-box; min-height:46px; padding:8px; border-radius:8px; border:1px solid var(--line); background:var(--surface-2); color:var(--ink); font-family:var(--mono)}
+  .lf.ro>div{background:var(--surface-2); border-radius:8px; padding:8px} .lf.ro b{font-size:1.05rem}
+  .lf .out input{border:2px solid var(--crit); color:var(--crit)} .lf .in input{border:2px solid var(--ok)} .lf .out b, .lf .out small{color:var(--crit)}
+  .sp3{display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; align-items:end} .sp3 b small{display:block; font-weight:400; color:var(--ink-dim)} .sp3 label{font-size:.78rem; color:var(--ink-dim); min-width:0}
+  .kv{display:flex; justify-content:space-between; gap:14px; padding:9px 0; border-top:1px solid var(--line); font-size:.92rem} .kv:first-child{border-top:0} .kv>span{color:var(--ink-dim)} .kv>b{text-align:right; font-weight:600} .kv small{font-weight:400; color:var(--ink-dim)}
+  .src{border-left:4px solid var(--crit); padding:2px 0 2px 10px} .src>span:not(.tag){display:block; font-size:.88rem; margin-top:3px} .why{border-left:4px solid var(--crit); padding-left:10px; font-size:.88rem}
+  .pick{display:flex; gap:12px; align-items:flex-start; cursor:pointer} .pick input{width:26px; height:26px; flex:none; margin:0; accent-color:var(--accent)} .pick>div{display:flex; flex-direction:column; gap:4px; min-width:0}
+  .grp-h{font-family:var(--body); font-size:.95rem; font-weight:600; text-transform:none; letter-spacing:0; color:var(--ink); margin:6px 0 0; padding-top:14px}
+  .actbar{padding:12px; bottom:8px} .actbar input{width:100%; box-sizing:border-box; margin-top:8px; padding:10px; border-radius:8px; border:1px solid var(--line); background:var(--surface-2); color:var(--ink)}
+  .ab-h{display:flex; justify-content:space-between; align-items:center; font-size:.92rem} .ab{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px} .ab button{min-height:48px; font-size:.95rem}
+  .b-hold{background:var(--warn); border-color:var(--warn); color:#1d1a12} .b-rej{background:var(--crit); border-color:var(--crit); color:#fff}
+  .arr-card .ttl{align-items:flex-start} .arr-card .meta{font-size:.88rem; font-weight:400} .pline i{display:block; height:6px; border-radius:4px; background:var(--line); overflow:hidden} .pline u{display:block; height:100%; background:var(--ok)} .pline span{font-size:.84rem; font-weight:400; color:var(--ink-dim); display:block; margin-top:6px}
+  .h-list{font-size:1.05rem; margin:22px 0 10px; text-transform:none; letter-spacing:0; color:var(--ink)}
+  .tag.fill{background:var(--crit); color:#fff; border-color:var(--crit)}
+  .vischk.bad{border-color:var(--crit)}
+  .mpick{border-top:1px solid var(--line); padding-top:12px; display:flex; flex-direction:column; gap:8px} .mpick.need{box-shadow:inset 3px 0 0 var(--crit); padding-left:11px}
+  .mpick select{width:100%; min-height:48px; font-size:1rem}
+  .pop{position:fixed; inset:0; z-index:40; background:rgba(0,0,0,.5); display:flex; align-items:center; justify-content:center; padding:20px}
+  .pop-b{background:var(--surface); border-top:6px solid var(--crit); border-radius:14px; padding:20px; width:100%; max-width:380px; max-height:100%; overflow:auto; display:flex; flex-direction:column; gap:10px; text-align:center} .pop-b>*{flex-shrink:0} .pm{text-align:left} .pop-b h3{margin:0; font-size:1.15rem; color:var(--crit); text-transform:none; letter-spacing:0} .pop-b p{margin:0; font-size:.92rem; line-height:1.45}
+  .pop-i{width:44px; height:44px; border-radius:50%; background:var(--crit); color:#fff; font-weight:700; font-size:1.5rem; display:flex; align-items:center; justify-content:center; margin:0 auto}
+  .empty-big{gap:10px} .vk{font-size:.74rem} header.top{margin-bottom:0}
+  @media (max-width:640px){ .topnav{flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; margin-bottom:8px} .topnav>*{flex:none} .v-arr .topnav a{display:none} }
+  /* bagian & kelompok material yang bisa dibuka-tutup */
+  .fold>.fb{display:none}
+  .fold.open>.fb, #body.searching .fold>.fb{display:block}
+  button.sec-h, button.mh{display:flex; align-items:center; gap:10px; width:100%; text-align:left; border:0; cursor:pointer; min-height:48px; font:inherit; color:inherit}
+  button.sec-h{background:none; padding:0; font-weight:700; font-size:1.05rem}
+  button.sec-h span{flex:1}
+  button.sec-h i{font-style:normal; min-width:30px; text-align:center; border-radius:99px; padding:2px 9px; font-size:.95rem; background:rgba(120,130,140,.18)}
+  .sec.warn>.sec-h i{background:#f6d58a; color:#4a3500}
+  .sec.ok>.sec-h i{background:#bfe6cb; color:#10421f}
+  button.sec-h em, button.mh em{flex:none; width:9px; height:9px; border-right:2px solid currentColor; border-bottom:2px solid currentColor; transform:rotate(-45deg); opacity:.6; margin-right:4px}
+  .fold.open>button em, #body.searching .fold>button em{transform:rotate(45deg)}
+  .sec.open>.fb{margin-top:8px}
+  .card.sec{padding-top:8px; padding-bottom:8px}
+  .card.sec.open{padding-bottom:14px}
+  .mgrp>button.mh{padding:8px 10px; margin:0}
+  .mgrp>button.mh>div{flex:1; min-width:0}
+  .mgrp>button.mh i strong{display:block; font-style:normal; color:#c0262d; font-size:.8rem; text-align:right}
+  .topnav .brand{font-size:1.3rem; font-family:var(--display); text-transform:uppercase; letter-spacing:.04em; margin-right:auto}
+  .ty{color:var(--ink); font-weight:600; margin-right:6px} .h-list{margin:18px 0 8px}
+  .seg.ft{margin-top:12px; background:var(--surface); border:1px solid var(--line)} .card .seg.ft{margin-top:0; border:0; background:var(--surface-2)} .seg.ft button{min-height:44px; font-size:.9rem; font-weight:600} .seg.ft button.on{background:var(--ink); color:var(--bg)}
+  .sec .fb .arr-card:last-child{margin-bottom:0} .sec .fb>.sub{margin-bottom:10px} .sec .fb>.acc{margin-top:10px}
+  /* karton */
+  .btnl{display:flex; align-items:center; justify-content:center; min-height:46px; border:1px solid var(--line); border-radius:8px; color:var(--ink); font-weight:600; text-decoration:none; font-size:.9rem; text-align:center}
+  .rl-nm{font-weight:600; font-size:.98rem; line-height:1.3; display:block} .mgrp>.rl:first-child{border-top:0}
+  .kstat{border-radius:10px; padding:10px 12px; color:#fff; display:flex; flex-direction:column} .kstat b{font-size:1.05rem} .kstat span{font-size:.84rem} .kstat.yes{background:var(--ok)} .kstat.no{background:var(--crit)}
+  :root[data-theme="dark"] .kstat{color:#12110e} @media (prefers-color-scheme:dark){ :root:not([data-theme="light"]) .kstat{color:#12110e} }
+  .mst{display:flex; flex-direction:column; gap:8px} .mst-n{font-size:1.25rem; font-weight:600; line-height:1.25; text-wrap:balance}
+  .mst-g{display:grid; grid-template-columns:1fr 1fr; gap:8px 12px} .mst-g span{display:block; font-size:.78rem; color:var(--ink-dim)} .mst-g b{font-family:var(--mono); font-size:.98rem}
+  figure{margin:0; min-width:0} figure img{width:100%; max-height:260px; object-fit:contain; display:block; border-radius:8px; background:var(--surface-2)} figcaption{font-size:.78rem; color:var(--ink-dim); margin-top:4px}
+  .zoomb{display:block; width:100%; padding:0; border:0; background:none; cursor:zoom-in}
+  #kzoom{position:fixed; inset:0; z-index:60; background:#111; display:flex; flex-direction:column} #kzoom>button{margin:8px; align-self:flex-end} #kzoom>div{flex:1; overflow:auto; touch-action:pan-x pan-y pinch-zoom} #kzoom img{width:1800px; max-width:none; display:block; margin:auto}
+  .skema{width:100%; display:block; background:var(--surface-2); border-radius:8px} .skema rect{fill:var(--roll); stroke:var(--core); stroke-width:1} .skema text{font-family:var(--mono); fill:#3b2f1e} 
+  .card .msg{margin-top:0} .qh{display:flex; justify-content:space-between; align-items:baseline; border-top:1px solid var(--line); padding-top:12px} .qh span{font-size:.86rem; color:var(--ink-dim)} .qh+.vrow{border-top:0}
+  .kp{text-align:left; background:var(--surface-2); border-radius:10px; padding:10px 12px; font-size:.92rem} .kp>span{display:block; font-size:.78rem; color:var(--ink-dim)} .kp b, .kp i{display:block; font-style:normal} .kp i{font-size:.84rem; color:var(--ink-dim)} .kp div{padding:3px 0} .kp .tw{font-weight:600} .kp em{font-style:normal; color:var(--crit); font-size:.82rem}
+  .kcase.on{border:2px solid var(--accent)} .k4{display:grid; grid-template-columns:1fr 1fr; gap:8px} .k4 button{min-height:50px; font-weight:600}
+  .linkb{border:0; background:none; padding:0; min-height:0; color:var(--accent); font-weight:600; text-decoration:underline; font-size:inherit; box-shadow:none; display:inline}
+  .fld input, .fld select{width:100%; box-sizing:border-box}
+  /* menu, sama dengan aplikasi gudang & produksi; di HP pindah ke bawah layar */
+  .qnav{position:sticky; top:0; z-index:30; background:var(--bg); border-bottom:1px solid var(--line); margin:0 calc(-1*max(16px, env(safe-area-inset-left,0px)))}
+  .qnav-in{max-width:1192px; margin:0 auto; padding:8px 16px; display:flex; align-items:center; gap:10px}
+  .qnav .brand{font-family:var(--display); text-transform:uppercase; letter-spacing:.06em; font-weight:600; margin-right:4px; white-space:nowrap}
+  .menu{display:flex; gap:4px; flex:1} .menu button{border:1px solid transparent; background:none; color:var(--ink-dim); font-weight:500; font-size:.88rem; padding:7px 12px; border-radius:6px; white-space:nowrap} .menu button:hover{color:var(--ink); border-color:var(--line)} .menu button[aria-current]{background:var(--accent); color:var(--accent-ink); border-color:var(--accent)}
+  .uchip{border-radius:99px; padding:5px 13px; min-height:34px; font-weight:600; font-size:.84rem; max-width:150px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .wrap{max-width:1160px; padding-top:20px} .v-arr .wrap{max-width:900px} .v-focus .qnav{display:none} .tabs:empty, #next:empty{display:none} .v-focus .wrap{padding-top:4px} #body>.msg:first-child{margin:0 0 14px} .back{padding-top:4px}
+  .pg{display:flex; justify-content:space-between; align-items:flex-end; gap:14px; flex-wrap:wrap; margin-bottom:14px} .pg h1{font-size:1.5rem} .pg select{padding:9px 10px; border-radius:8px; border:1px solid var(--line); background:var(--surface); color:var(--ink)} .pg .big{padding:0 22px}
+  .tiles{display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:10px} .tile{background:var(--surface); border:1px solid var(--line); border-left:4px solid var(--line); border-radius:10px; padding:12px 14px; text-align:left; display:flex; flex-direction:column; color:var(--ink); font-weight:400}
+  .tile b{font-size:1.6rem; line-height:1.15; font-weight:600; font-variant-numeric:tabular-nums} .tile span{font-size:.84rem; color:var(--ink-dim)} .tile.crit{border-left-color:var(--crit)} .tile.crit b{color:var(--crit)} .tile.warn{border-left-color:var(--warn)} .tile.info{border-left-color:var(--info)} .tile.ok{border-left-color:var(--ok)} button.tile{cursor:pointer} .tile.on{box-shadow:0 0 0 2px var(--accent)}
+  .cg{display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:10px} .cg .arr-card{margin:0; height:100%} .two-c{display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:0 12px; align-items:start}
+  .babtn{margin-top:8px; min-height:40px; font-weight:600} .it-h{margin-top:8px !important; font-size:1.2rem !important}
+  .kc{display:flex; flex-direction:column; gap:10px} .kc .vrow{margin:0}
+  @media (min-width:820px){ .v-focus .wrap{max-width:1060px} .vischk.k2{display:grid; grid-template-columns:1.05fr 1fr; gap:16px 26px; align-items:start} .k2>.kstat{grid-column:1/-1} .k2 .kc .qh{border-top:0; padding-top:0} .k2 figure img{max-height:360px} }
+  /* cek di mesin & spesifikasi */
+  .mdiv{width:1px; background:var(--line); margin:4px 6px} .menu .more, .morep{display:none}
+  .ask{display:flex; justify-content:space-between; align-items:center; gap:14px; flex-wrap:wrap; margin-bottom:14px} .ask h1{font-size:1.5rem} .ask .big{padding:0 28px}
+  #station{margin:0; padding:0; border:0} #station .st-h{display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:12px} .st-h b{font-size:1.5rem; line-height:1.2; display:block} .st-h span{display:block; color:var(--ink-dim); font-size:.95rem} .st-h strong{color:var(--ink); font-weight:600} .st-h button{flex-shrink:0; min-height:44px}
+  .st-g{display:grid; gap:14px} .st-l{display:flex; flex-direction:column; gap:10px; min-width:0} .st-r{min-width:0; scroll-margin-top:70px} .st-r .card{margin-top:0} .st-cam{background:#111; border-radius:12px; overflow:hidden; min-height:180px} .st-cam video{display:block; width:100% !important} .st-msg{text-align:center; font-weight:600; margin:0}
+  .st-no{border:2px dashed var(--line); border-radius:12px; padding:18px; text-align:center; display:flex; flex-direction:column; gap:2px} .st-no span, .st-w span{color:var(--ink-dim); font-size:.9rem} .st-w{text-align:center; padding:34px 18px} .st-w b{font-size:1.15rem; font-weight:600}
+  .sim{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:8px} .sim button{display:flex; flex-direction:column; gap:6px; align-items:center; padding:10px; white-space:normal; line-height:1.3; font-size:.82rem; font-weight:500; min-width:0} .sim svg{width:100%; max-width:170px; height:auto} .sim svg.qr{max-width:110px} .sim b{font-family:var(--mono); font-weight:500} .mini h4{margin:14px 0 0; font-size:.86rem; font-weight:600}
+  .vd{border-radius:10px; padding:16px; color:#fff; text-align:center} .vd b{display:block; font-size:1.75rem; line-height:1.2; font-weight:600} .vd.yes{background:var(--ok)} .vd.no{background:var(--crit)} .vd.mid{background:var(--warn)} .pr h2{font-family:var(--body); text-transform:none; letter-spacing:0; font-size:1.25rem; margin:0; color:var(--ink)} .pr.ok{border:2px solid var(--ok)} .pr.no{border:2px solid var(--crit)} :root[data-theme="dark"] .vd{color:#12110e} @media (prefers-color-scheme:dark){ :root:not([data-theme="light"]) .vd{color:#12110e} }
+  .cmp .x{color:var(--crit)} .sfo{display:grid; grid-template-columns:repeat(3,1fr); gap:8px} .sfo img{height:110px; object-fit:cover; width:100%; border-radius:8px} .sfo figcaption{font-size:.78rem}
+  .fs-h{display:flex; gap:12px; align-items:flex-start} .fs-h>b{width:30px; height:30px; border-radius:50%; background:var(--ink); color:var(--bg); display:flex; align-items:center; justify-content:center; flex-shrink:0; font-weight:600} .fs-h h3, .fs-h p{margin:0} .fg .w{grid-column:span 2} .fg .fld i{font-style:normal; font-weight:400; color:var(--ink-dim)} .fg .fld em{font-style:normal; font-weight:500; font-size:.76rem; color:var(--accent)} .fld.bad input{border-color:var(--crit); box-shadow:0 0 0 1px var(--crit)} .fld small{color:var(--crit); font-weight:500} .fg{align-items:start !important} .fg select{padding:10px; border-radius:8px; border:1px solid var(--line); background:var(--surface-2); color:var(--ink)} .fg input[readonly]{opacity:.65}
+  .scanf{display:grid; grid-template-columns:1fr auto; gap:8px; align-items:start} .scanf button{margin-top:27px; min-height:44px} .savebar{position:sticky; bottom:0; background:var(--bg); padding:12px 0; margin-top:12px; z-index:5} .savebar button{width:100%}
+  @media (min-width:900px){ .st-g{grid-template-columns:minmax(0,5fr) minmax(0,7fr); align-items:start} .savebar button{width:auto; padding:0 28px} }
+  @media (max-width:760px){ .ask .big{width:100%} .menu .adm, .mdiv{display:none !important} .menu .more{display:block} .morep{display:flex; flex-direction:column; position:absolute; right:8px; bottom:calc(100% + 8px); background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:6px; box-shadow:0 8px 24px rgba(0,0,0,.18); min-width:210px} .menu .morep button{font-size:.98rem; text-align:left; padding:12px 14px; min-height:48px; flex:none} .savebar{bottom:58px} .st-g.cam .st-l{display:contents} .st-g.cam .st-r{order:1} .st-g.cam .scanr{order:2} .st-g.cam .mini{order:3} .st-h b{font-size:1.3rem} }
+  .fams{display:flex; gap:6px; flex-wrap:wrap} .fams button{min-height:40px; border-radius:99px; padding:0 15px; font-size:.86rem} .fams .on{background:var(--ink); color:var(--bg); border-color:var(--ink)}
+  .mcs{display:grid; grid-template-columns:repeat(auto-fill,minmax(290px,1fr)); gap:0 18px} .mc-r{display:grid; grid-template-columns:86px minmax(0,1fr); gap:10px; text-align:left; align-items:start; border:0; border-top:1px solid var(--line); border-radius:0; background:none; padding:12px 4px; min-height:56px; color:var(--ink); font-weight:400; white-space:normal; line-height:1.35} .mc-r:hover{background:var(--surface-2)} .mc-r b{font-weight:600} .mc-r small{display:block; color:var(--ink-dim)} .mc-r.off{opacity:.6}
+  .spx{display:grid; grid-template-columns:1fr 1fr; gap:4px 28px; align-items:start} .spx h3{margin:6px 0 2px} .spx .kv{padding:7px 0} .sfo figure{margin:0} @media (max-width:760px){ .spx{grid-template-columns:1fr} }
+  .big4{display:grid; grid-template-columns:repeat(4,1fr); gap:8px} .big4>div{background:var(--surface-2); border-radius:10px; padding:10px 12px} .big4 span, .big4 i{display:block; font-size:.78rem; font-style:normal; color:var(--ink-dim)} .big4 b{font-size:1.5rem; line-height:1.2; font-variant-numeric:tabular-nums} @media (max-width:760px){ .big4{grid-template-columns:1fr 1fr} } .cmp td, .cmp th{white-space:normal !important; text-align:left !important; vertical-align:top}
+  .cg .arr-card{display:flex; flex-direction:column; justify-content:flex-start} #pm-l{margin-top:12px} .v-page .card+.ba-bar{margin-top:14px} .spec header .r{white-space:nowrap}
+  .kstat.mid{background:var(--warn)} .run h2{font-family:var(--body); text-transform:none; letter-spacing:0; font-size:1.25rem; color:var(--ink); margin:0} .scanr{display:flex; gap:8px} .scanr input{flex:1; min-width:0; min-height:48px; padding:0 14px; border-radius:8px; border:1px solid var(--line); background:var(--surface); color:var(--ink); box-sizing:border-box} .scanr button{min-height:48px; padding:0 20px} .pr small{color:var(--ink-dim)} .cg .meta{line-height:1.45} .cg .arr-card .ttl{align-items:center}
+  .sp-r{display:flex; justify-content:space-between; align-items:center; gap:12px; width:100%; text-align:left; border:0; border-top:1px solid var(--line); border-radius:0; background:none; padding:12px 4px; color:var(--ink); font-weight:400; white-space:normal; line-height:1.4} .sp-r:hover{background:var(--surface-2)} .sp-r b{font-weight:600} .sp-r small{display:block; color:var(--ink-dim)} .sp-r .tag{flex-shrink:0}
+  .fg{display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:12px 10px; align-items:end} .fg input{padding:10px; border-radius:8px; border:1px solid var(--line); background:var(--surface-2); color:var(--ink)}
+  .sp2{display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:16px; align-items:start} .sp4{display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-top:16px; break-inside:avoid} .sp4 figure{margin:0; border:1px solid #c9c5ba; padding:6px; text-align:center} .sp4 img, .sp4 svg, .sp4 i{width:100%; height:110px; object-fit:contain; display:flex; align-items:center; justify-content:center; font-style:normal; font-size:.8rem; color:#6d695f} .sp4 figcaption{color:#1c1b19; font-size:.78rem} .ean rect{fill:#000} .ean rect:first-child{fill:#fff} .ean text{fill:#000} .spec .sg u{text-decoration:none; display:flex; align-items:flex-end; justify-content:center} .spec .sg em{font-style:normal; font-size:.78rem}
+  /* foto temuan */
+  .ev{border:1px solid var(--line); border-radius:12px; padding:12px; display:flex; flex-direction:column; gap:10px; background:var(--surface-2)} .ev.need{border-color:var(--crit)} .ev-h b{display:block} .ev-h span{font-size:.84rem; color:var(--ink-dim)}
+  .ev-g{display:grid; grid-template-columns:repeat(auto-fill,minmax(88px,1fr)); gap:8px} .ev-g button{height:88px; padding:0; border-radius:10px; overflow:hidden; position:relative; min-width:0} .ev-t img{width:100%; height:100%; object-fit:cover; display:block} .ev-t i{font-size:.78rem; font-style:normal; color:var(--ink-dim)} .ev-t em{position:absolute; left:0; right:0; bottom:0; background:var(--crit); color:#fff; font-size:.7rem; font-style:normal; padding:2px}
+  .ev-add{border:2px dashed var(--ink-dim); background:var(--surface); display:flex; flex-direction:column; align-items:center; justify-content:center; font-size:.82rem; font-weight:600} .ev-add b{font-size:1.5rem; line-height:1} .ev-f{display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:10px; align-items:end} .ev input{padding:10px; border-radius:8px; border:1px solid var(--line); background:var(--surface); color:var(--ink)}
+  #xsee{position:fixed; inset:0; z-index:70; background:#111; display:flex; flex-direction:column} .xs-b{display:flex; justify-content:space-between; padding:10px} #xsee img{flex:1; min-height:0; object-fit:contain; width:100%}
+  .upop{border-top-color:var(--accent); text-align:left} .upop h3{color:var(--ink)} .upop input{padding:11px; border-radius:8px; border:1px solid var(--line); background:var(--surface-2); color:var(--ink)} .bar-row>.wide{flex:1 1 100%}
+  /* riwayat */
+  .fl{display:flex; gap:8px; flex-wrap:wrap} .fl select{flex:1 1 130px; min-width:0; min-height:44px} .fl button{min-height:44px} .hz-n{font-size:.86rem; color:var(--ink-dim); margin:2px 0 6px}
+  .hz-r{display:grid; grid-template-columns:92px minmax(0,1.5fr) minmax(0,1fr) minmax(0,1.3fr) 132px 84px; gap:12px; width:100%; text-align:left; align-items:start; border:0; border-top:1px solid var(--line); border-radius:0; background:none; padding:11px 6px; font-size:.88rem; font-weight:400; color:var(--ink); white-space:normal; line-height:1.4} button.hz-r:hover{background:var(--surface-2)} .hz-h{font-size:.78rem; color:var(--ink-dim); border-top:0; padding:4px 6px} .hz-r b{font-weight:600} .hz-r small{display:block; color:var(--ink-dim); font-size:.8rem} .hz-r>span{min-width:0; overflow-wrap:anywhere}
+  .tl{list-style:none; margin:0; padding:0 0 0 4px} .tl li{border-left:2px solid var(--line); padding:0 0 14px 16px; position:relative} .tl li::before{content:""; position:absolute; left:-6px; top:6px; width:10px; height:10px; border-radius:50%; background:var(--accent)} .tl li:last-child{border-left-color:transparent; padding-bottom:0} .tl span{display:block; font-size:.84rem; color:var(--ink-dim)} .tl p{font-size:.9rem}
+  .bars>div{display:grid; grid-template-columns:minmax(90px,150px) 1fr 34px; gap:10px; align-items:center; font-size:.88rem; padding:5px 0} .bars i{height:14px; background:var(--surface-2); border-radius:4px; overflow:hidden} .bars u{display:block; height:100%; background:var(--accent); border-radius:0 4px 4px 0} .bars b{text-align:right; font-variant-numeric:tabular-nums}
+  .tw{overflow-x:auto} .st{width:100%; border-collapse:collapse; font-size:.9rem} .st th{font-size:.8rem; color:var(--ink-dim); font-weight:600} .st th, .st td{padding:9px 8px; border-top:1px solid var(--line); text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums} .st th{border-top:0} .st th:first-child, .st td:first-child{text-align:left}
+  /* berita acara: selalu kertas putih */
+  .ba-bar{display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin-bottom:12px; font-size:.86rem; color:var(--ink-dim)} .ba-bar button{padding:0 24px}
+  .ba{background:#fff; color:#1c1b19; max-width:820px; margin:12px auto 0; padding:40px 44px; border:1px solid var(--line); font-size:.92rem; line-height:1.5} .ba header{display:flex; justify-content:space-between; gap:14px; border-bottom:2px solid #1c1b19; padding-bottom:10px} .ba header span{display:block; font-size:.8rem} .ba header .r{text-align:right; overflow-wrap:anywhere}
+  .ba h1{font-size:1.2rem; text-align:center; margin:22px 0 0; font-family:var(--body); letter-spacing:.02em} .ba-s{text-align:center; margin-bottom:18px} .ba h2{font-family:var(--body); font-size:.96rem; text-transform:none; letter-spacing:0; color:inherit; margin:18px 0 6px} .ba p{margin:8px 0}
+  .ba table{width:100%; border-collapse:collapse} .ba th, .ba td{border:0; font-family:var(--body); text-transform:none; letter-spacing:0; color:inherit; white-space:normal; background:none} .kvt th{width:34%; font-size:inherit; text-align:left; font-weight:400; vertical-align:top; padding:3px 0} .kvt td{font-weight:600; padding:3px 0; vertical-align:top} .bt th, .bt td, .bt tbody tr:last-child td{border:1px solid #8a867d; padding:6px 7px; text-align:left; vertical-align:top; font-size:.84rem} .bt th{background:#efece4}
+  .ba-n{border:1px dashed #a9a498; border-radius:4px; padding:8px 10px; min-height:44px} .ba-d{background:#fdf0d2; color:#6b4a00; padding:7px 10px; margin-bottom:14px; font-size:.86rem; font-weight:600}
+  .sg{display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-top:22px; text-align:center; font-size:.84rem; break-inside:avoid} .sg u{display:block; height:62px; border-bottom:1px solid #1c1b19; margin-bottom:4px} .sg small{display:block}
+  .ph>div{display:grid; grid-template-columns:1fr 1fr; gap:14px} .ph figure{break-inside:avoid; border:1px solid #c9c5ba; padding:6px} .ph img{height:230px; max-height:none; object-fit:contain; background:#f3f1ea} .ph figcaption{color:#1c1b19}
+  @media (max-width:760px){
+    .menu{position:fixed; left:0; right:0; bottom:0; z-index:31; background:var(--surface); border-top:1px solid var(--line); padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px)); gap:2px} .menu button{flex:1 1 0; min-width:0; padding:6px 0; min-height:46px; font-size:.74rem; font-weight:600; white-space:normal; line-height:1.15}
+    .v-arr .menu{display:none} .v-page .wrap{padding-bottom:110px} .qnav-in{justify-content:flex-end} .qnav .brand{margin-right:auto} #store-st .fbst{max-width:120px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; display:inline-block; vertical-align:middle}
+    .pg .big{width:100%} .tiles{grid-template-columns:1fr 1fr} .hz-h{display:none} .hz-r{grid-template-columns:1fr auto; gap:3px 10px; padding:12px 2px} .hz-r .c-b{order:1} .hz-r .c-h{order:2} .hz-r .c-f{order:3; grid-column:1/-1} .hz-r .c-d{order:4} .hz-r .c-t{order:5; text-align:right; color:var(--ink-dim); font-size:.8rem} .hz-r .c-p{display:none} .hz-r .c-h{text-align:right} .hz-r .no{display:none} .st th, .st td{padding:9px 4px} .st td:first-child{white-space:normal} .st{font-size:.84rem} .st th{font-size:.72rem; letter-spacing:0; text-transform:none; font-family:var(--body)}
+    .ba{padding:20px 16px} .sg{grid-template-columns:1fr 1fr} .sp2{grid-template-columns:1fr} .sp4{grid-template-columns:1fr 1fr} .spec .bt{display:table !important} .bt{display:block; overflow-x:auto} .ph>div{grid-template-columns:1fr}
+  }
+  @media print{ @page{size:A4; margin:14mm} body{background:#fff !important; padding:0} .qnav, .bar, .tabs, #next, .back, .ba-bar, .np, .msg, footer, .camov, .menu{display:none !important} .wrap{max-width:none !important; padding:0 !important} .ba{border:0; padding:0; margin:0; max-width:none; font-size:10.5pt} .ba-n{border:0; padding:0} .bt{display:table; overflow:visible} .bt tr{break-inside:avoid} .bt th{-webkit-print-color-adjust:exact; print-color-adjust:exact} .sg{grid-template-columns:repeat(4,1fr)} .sp2{grid-template-columns:1fr 1fr} .sp4{grid-template-columns:repeat(4,1fr)} .spec{font-size:9pt} .spec .bt td, .spec .bt th{padding:3px 6px} .ean rect{-webkit-print-color-adjust:exact; print-color-adjust:exact} .ph{break-inside:auto} .ph h2{break-after:avoid} .ph>div{grid-template-columns:1fr 1fr} }
+</style>
+
+</head>
+<body>
+<nav class="qnav" aria-label="Menu"><div class="qnav-in"><b class="brand">QC Virtual</b><div class="menu" id="menu"></div><span id="store-st"></span><span id="user-st"></span></div></nav>
+<div class="wrap">
+
+  <div class="bar" id="bar"></div>
+  <div id="next"></div>
+  <div class="tabs" id="tabs"></div>
+  <div id="body"></div>
+  <section id="station" hidden></section>
+  <footer>Prototipe. Surat jalan masih simulasi. Master plastik dan angka spek lab masih contoh.</footer>
+</div>
+
+<div class="camov" id="camov" hidden>
+  <div class="camtop"><b id="cam-title">Scan</b><button id="cam-x" type="button">Tutup</button></div>
+  <div class="camhint" id="cam-hint"></div>
+  <div id="cam-reader"></div>
+  <div class="cam-msg" id="cam-msg"></div>
+  <div class="cam-manual"><input id="cam-in" placeholder="atau ketik kode" autocomplete="off" autocapitalize="characters"><button id="cam-ok" type="button">OK</button></div>
+</div>
+
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.14.1/firebase-app-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.14.1/firebase-auth-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.14.1/firebase-firestore-compat.js"></script>
+<script src="../jrt/jrt-core.js"></script>
+<script src="karton-data.js"></script>
+<script src="karton.js"></script>
+<script src="plus.js"></script>
+<script src="qrcode.js"></script>
+<script src="prod.js"></script>
+<script>
+(function(){
+  var QS = { view:"home", arr:"", tab:"visual", open:"", flags:{}, msg:null, impSel:{}, issue:"", hl:"", finding:"", confirm:"", mat:"", cur:"", warn:"", viaCam:false, typed:false, det:"", fold:{}, labOpen:"", labEdit:"", spOpen:"", draft:{}, note:"", last:"", newf:{} };
+  var CAM = { inst:null, cb:null };
+
+  function ageTxt(ts){ if(!ts) return "–"; var m = Math.max(0, Math.round((Date.now()-ts)/60000)); return m<60 ? m+" mnt" : (Math.floor(m/60)+" j "+(m%60)+" mnt"); }
+  function fmtN(x, d){ return x===null || x===undefined || x==="" || isNaN(x) ? "–" : String(Math.round(Number(x)*Math.pow(10,d))/Math.pow(10,d)).replace(".", ","); }
+  function num(s){ s = String(s||"").trim().replace(",", "."); return s==="" ? null : parseFloat(s); }
+  function toast(cls, text){ QS.msg = { cls:cls, text:text }; }
+  function toastHtml(){ var m = QS.msg; QS.msg = null; return m ? '<div class="msg show '+m.cls+'" style="margin-top:12px">'+m.text+'</div>' : ''; }
+  function xTag(r){ return r.extra ? ' <span class="tag crit fill">Tidak ada di surat jalan</span>' : ''; }
+  function curRecs(){ return QS.arr ? qcRecsOf(QS.arr) : []; }
+  function ensureArr(){ var as = qcArrivals(); if(QS.arr && !as.some(function(a){ return a.arr===QS.arr; })) QS.arr = ""; }
+  function findRoll(code){
+    code = String(code||"").trim().toUpperCase(); if(!code) return null;
+    var r = qcRec(code);
+    if(!r){ var t = taskByIdCode(code); if(t && t.arr){ r = qcNewRec(t.id, t.mat, t.arr); saveState(); } }
+    return r;
+  }
+  function rngTxt(v){ if(!v) return ""; var a = v[0], b = v[1]; if(a!==null && a!==undefined && b!==null && b!==undefined) return fmtN(a, 2)+"\u00a0–\u00a0"+fmtN(b, 2); if(a!==null && a!==undefined) return "min "+fmtN(a, 2); if(b!==null && b!==undefined) return "maks "+fmtN(b, 2); return ""; }
+  // penjelasan masalah dalam bahasa biasa
+  function problemLines(r){
+    var out = []; if(r.extra && r.vis) out.push("Tidak ada di surat jalan");
+    if(r.vis && r.vis.flags && r.vis.flags.length) out.push("Temuan visual: "+r.vis.flags.join(", ")+(r.vis.note ? " ("+r.vis.note+")" : ""));
+    if(r.lab){ var sp = qcSpec(r.mat); QC_PARAMS.forEach(function(p){ var v = r.lab.vals[p.k]; if(sp && qcInSpec(v, sp[p.k])===false) out.push(p.n+" "+fmtN(v, 2)+" "+p.u+" di luar batas ("+rngTxt(sp[p.k])+")"); }); }
+    return out;
+  }
+  function issues(){ return curRecs().filter(function(r){ return ["visfind","labout","hold","reject"].indexOf(qcStatus(r.su).key)>=0; }); }
+  // belum diputuskan QC = ada temuan / lab di luar spek tapi belum Hold / Reject / OK
+  function pending(){ return openCases(); }
+  function accessTxt(l){ return !l.placed ? "belum ditaruh di bin" : (l.front && !l.above ? "di depan, mudah diambil" : (l.blok>1 ? "ada blok lain di depannya" : "ada "+l.above+" ID roll di atasnya")); }
+
+  /* ---------- kamera ---------- */
+  function camFormats(){ var F = window.Html5QrcodeSupportedFormats; if(!F) return undefined; return [F.QR_CODE, F.DATA_MATRIX, F.CODE_128, F.CODE_39, F.CODE_93, F.ITF, F.EAN_13, F.EAN_8]; }
+  function openCam(title, hint, cb, keep){
+    CAM.cb = cb; CAM.keep = !!keep; CAM.lastT = 0; CAM.lastC = "";
+    $("#cam-title").textContent = title; $("#cam-hint").textContent = hint; $("#cam-msg").textContent = ""; $("#cam-in").value = ""; $("#camov").hidden = false;
+    if(IN_FRAME || !window.Html5Qrcode){ $("#cam-msg").textContent = "Kamera tidak tersedia di sini. Ketik atau scan pakai scanner barcode di kolom bawah."; return; }
+    try{
+      CAM.inst = new window.Html5Qrcode("cam-reader", { formatsToSupport:camFormats(), verbose:false });
+      CAM.inst.start({ facingMode:"environment" }, { fps:10, qrbox:function(w, h){ var s = Math.min(w, h); return { width:Math.floor(Math.min(w*0.9, s*1.2)), height:Math.floor(s*0.6) }; } },
+        function(text){
+          if(CAM.keep){ var now = Date.now(); if(text===CAM.lastC && now-CAM.lastT<3000) return; CAM.lastC = text; CAM.lastT = now; var res = CAM.cb(text); try{ if(navigator.vibrate) navigator.vibrate(60); }catch(e){} $("#cam-msg").textContent = res || text; return; }
+          var cb2 = CAM.cb; closeCam(); if(cb2) cb2(text); }, function(){})
+        .catch(function(){ $("#cam-msg").textContent = "Kamera tidak bisa dibuka. Ketik kode di bawah."; CAM.inst = null; });
+    }catch(e){ $("#cam-msg").textContent = "Kamera tidak tersedia. Ketik kode di bawah."; CAM.inst = null; }
+  }
+  function closeCam(){ var inst = CAM.inst; CAM.inst = null; $("#camov").hidden = true; if(inst){ try{ inst.stop().then(function(){ try{ inst.clear(); }catch(e){} }).catch(function(){}); }catch(e){} } }
+  $("#cam-x").addEventListener("click", function(){ var keep = CAM.keep; closeCam(); if(keep) render(); });
+  function camManual(){ var v = $("#cam-in").value.trim(); if(!v) return; if(CAM.keep && CAM.cb){ var res = CAM.cb(v); $("#cam-in").value = ""; $("#cam-msg").textContent = res || v; return; } var cb = CAM.cb; closeCam(); if(cb) cb(v); }
+  $("#cam-ok").addEventListener("click", camManual);
+  $("#cam-in").addEventListener("keydown", function(e){ if(e.key==="Enter"){ e.preventDefault(); camManual(); } });
+
+  /* ---------- bagian atas: kedatangan, progres, langkah berikutnya, tab ---------- */
+  function stat(){
+    var rs = curRecs(), s = { n:rs.length, dn:rs.filter(function(r){ return !r.extra; }).length, extra:rs.filter(function(r){ return r.extra; }).length, vis:0, samp:0, lab:0, issues:pending().length, labWait:0 };
+    rs.forEach(function(r){ if(r.vis) s.vis++; if(r.samp) s.samp++; if(r.lab) s.lab++; if(r.samp && !r.lab) s.labWait++; });
+    return s;
+  }
+  function renderBar(){
+    var a = QS.arr ? qcArrRec(QS.arr) : null; if(!a){ $("#bar").innerHTML = ""; return; }
+    var meta = [a.nopol, a.supplier].filter(Boolean).map(esc); if(a.src) meta.push("data dari "+esc(a.src));
+    $("#bar").innerHTML = '<button type="button" class="back" data-goto="home">&larr; Semua kedatangan</button><div class="arr-head"><div class="t">'+esc(QS.arr)+'</div><div class="rr-meta">'+(meta.join(" &middot; ") || "Data truk belum diisi")+'</div>'+QX.baBtn(QS.arr, curRecs().some(function(r){ return r.vis; }))+'</div>';
+  }
+  function expectedTotal(){ var a = QS.arr ? qcArrRec(QS.arr) : null; if(!a) return 0; return (a.expect && a.expect.length) ? a.expect.length : (a.sjCount||0); }
+  function nextStep(){
+    var s = stat(), a = QS.arr ? qcArrRec(QS.arr) : null;
+    if(!qcArrivals().length) return { t:"Mulai dengan memasukkan no surat jalan / kedatangan.", b:"Kedatangan baru", tab:"new" };
+    if(!s.n) return { t:"Kedatangan "+esc(QS.arr)+" belum ada roll. Scan barcode tiap roll.", b:"Mulai scan roll", tab:"visual" };
+    if(s.issues) return { t:"<b>"+s.issues+" kasus</b> perlu keputusan QC.", b:"Tangani", tab:"issue" };
+    if(s.vis<s.n) return { t:"Cek visual: tinggal "+(s.n-s.vis)+" roll lagi.", b:"Lanjut cek visual", tab:"visual" };
+    var miss = a && a.expect && a.expect.length ? missingExpected().length : 0;
+    if(miss) return { t:miss+" ID roll di surat jalan belum discan.", b:"Lihat yang belum discan", tab:"visual" };
+    if(a && a.sjCount && s.dn<a.sjCount) return { t:"Surat jalan menulis "+a.sjCount+" roll, baru "+s.dn+" discan.", b:"Lanjut scan", tab:"visual" };
+    if(!s.samp) return { t:"Semua roll sudah dicek. Berikutnya pilih roll untuk lab.", b:"Pilih roll", tab:"lab" };
+    if(s.labWait) return { t:"<b>"+s.labWait+" roll</b> menunggu hasil lab.", b:"Isi hasil", tab:"lab" };
+    var rj = curRecs().filter(function(r){ return r.disp==="reject"; }).length; return { t:"<b>Kedatangan ini selesai.</b> "+s.n+" roll dicek, "+s.lab+" dites lab"+(rj ? ", "+rj+" Reject" : "")+".", done:true };
+  }
+  function missingExpected(){ var a = QS.arr ? qcArrRec(QS.arr) : null; if(!a || !a.expect) return []; return a.expect.filter(function(x){ return !qcRec(x.su); }); }
+  function renderNext(){
+    var n = nextStep();
+    if(n.tab && n.tab===QS.tab && !n.id){ $("#next").innerHTML = ""; return; }
+    $("#next").innerHTML = '<div class="next'+(n.done ? ' done' : '')+'"><div class="txt">'+n.t+'</div>'+(n.b ? '<button type="button" class="primary" '+(n.id ? 'id="'+n.id+'"' : 'data-goto="'+n.tab+'"')+'>'+n.b+'</button>' : '')+'</div>';
+  }
+  // tiga langkah + progresnya jadi satu, supaya tidak ada kotak progres dan tab yang isinya sama
+  function renderTabs(){
+    var s = stat(), tot = Math.max(expectedTotal(), s.dn)+s.extra;
+    var T = [["visual","1. Scan &amp; cek", tot ? s.vis+' / '+tot : '0', tot ? s.vis/tot : 0, ""],
+             ["lab","2. Hasil lab", s.samp ? s.lab+' / '+s.samp : '–', s.samp ? s.lab/s.samp : 0, ""],
+             ["issue","3. Perlu tindakan", s.issues ? s.issues+' kasus' : (casesOf(curRecs()).length ? 'Selesai' : 'Tidak ada'), 0, s.issues ? " bad" : ""]];
+    $("#tabs").innerHTML = T.map(function(t){ return '<button type="button" data-goto="'+t[0]+'" class="stp'+(QS.tab===t[0] ? ' on' : '')+t[4]+'"'+(QS.tab===t[0] ? ' aria-current="step"' : '')+'><span>'+t[1]+'</span><b>'+t[2]+'</b><i><u style="width:'+Math.round(t[3]*100)+'%"></u></i></button>'; }).join("");
+  }
+
+  /* ---------- tab 1: cek visual ---------- */
+  function matOptions(sel){ return '<option value="">– pilih no material –</option>'+MATS.map(function(m){ return '<option value="'+m.code+'"'+(m.code===sel ? ' selected' : '')+'>'+m.code+' &middot; '+esc(m.name)+'</option>'; }).join(""); }
+  function renderNew(){
+    var f = QS.newf, h = toastHtml(), fd = f.found;
+    h += '<div class="card"><h3>Kedatangan baru</h3><p class="sub">Masukkan no surat jalan. Isinya langsung muncul. Jumbo roll, karton, atau plastik dikenali otomatis.</p><label class="fld">No surat jalan<input type="text" id="nf-no" value="'+esc(f.no||"")+'" placeholder="mis. SJ-DEMO-001" autocapitalize="characters" autocomplete="off"></label><button type="button" class="'+(fd ? '' : 'primary ')+'wide" id="nf-find">Cari surat jalan</button>'+
+      (fd ? '' : '<div class="sub">Contoh yang bisa dicoba:</div><div style="display:flex; gap:6px; flex-wrap:wrap">'+sjNames().slice(0, 2).concat(KQC.names()).map(function(n){ return '<button type="button" class="chip" style="min-height:40px" data-sjfill="'+n+'">'+n+'</button>'; }).join("")+'</div>')+'</div>';
+    if(f.kar) return h+KQ.found(f.kar);
+    if(fd){
+      var no = {}; fd.rolls.forEach(function(r, i){ no[r.su] = i+1; });
+      h += '<div class="card"><h3>Surat jalan ditemukan</h3><div><div class="kv"><span>No polisi</span><b>'+esc(fd.nopol||"–")+'</b></div><div class="kv"><span>Supplier</span><b>'+esc(fd.supplier||"–")+'</b></div><div class="kv"><span>Jumlah roll</span><b>'+fd.rolls.length+' roll</b></div><div class="kv"><span>Sumber data</span><b>'+esc(fd.src)+'</b></div></div>'+
+        '<button type="button" class="primary wide big" id="nf-start">Mulai scan roll</button></div><div class="card"><h3>Daftar roll di surat jalan</h3><p class="sub">Tekan no material untuk melihat ID roll-nya.</p>'+byMat(fd.rolls, function(x){ return rowHtml(x.su, "", "Urutan ke-"+no[x.su]); }, "new")+'</div>';
+    }
+    if(f.miss){
+      h += '<div class="card"><div class="msg show warn" style="margin:0">Surat jalan <b>'+esc(f.no)+'</b> tidak ditemukan. Cek lagi nomornya, atau isi manual. Barang apa yang datang?</div><div class="seg ft"><button type="button" data-fty="jr" class="'+(f.type==="jr" ? 'on' : '')+'">Jumbo roll</button><button type="button" data-fty="karton" class="'+(f.type==="karton" ? 'on' : '')+'">Karton</button><button type="button" data-fty="plastik" class="'+(f.type==="plastik" ? 'on' : '')+'">Plastik</button></div></div>';
+      if(f.type==="karton" || f.type==="plastik") return h+KQ.form(f.type); if(f.type!=="jr") return h;
+      h += '<div class="card"><h3>Isi surat jalan jumbo roll</h3>'+
+        '<label class="fld">Jumlah roll di surat jalan (wajib)<input type="text" id="nf-cnt" inputmode="numeric" value="'+esc(f.cnt||"")+'" placeholder="mis. 5"></label><label class="fld">No polisi truk<input type="text" id="nf-nopol" value="'+esc(f.nopol||"")+'" placeholder="B 1234 XY" autocapitalize="characters"></label><label class="fld">Supplier<input type="text" id="nf-sup" value="'+esc(f.sup||"")+'" placeholder="nama supplier"></label>'+
+        '<details class="more"><summary>Punya daftar ID roll dari surat jalan? (opsional)</summary><p class="sub" style="margin:8px 0">Tempel dari Excel atau email, satu baris per roll. Boleh "no material [tab] ID roll" atau ID saja. Dengan daftar ini, scan dicocokkan seperti data SAP.</p><textarea id="nf-list" placeholder="5100212&#9;PR700001&#10;5100212&#9;PR700002" style="min-height:90px">'+esc(f.list||"")+'</textarea></details>'+
+        '<button type="button" class="primary wide" id="nf-go">Simpan dan mulai scan</button></div>';
+    }
+    return h;
+  }
+  function findSj(raw){
+    var no = String(raw||"").trim().toUpperCase().replace(/\s+/g, "-");
+    QS.newf = { no:no, found:null, miss:false };
+    if(!no){ toast("crit", "Isi dulu no surat jalan."); return render(); }
+    if(qcArrivals().some(function(x){ return x.arr===no; })){
+      QS.arr = no; QS.view = "arr"; QS.newf = {}; QS.issue = ""; QS.impSel = {}; QS.cur = ""; var nx = nextStep(); QS.tab = (nx && nx.tab && nx.tab!=="new") ? nx.tab : "visual";
+      toast("info", 'Surat jalan <b>'+esc(no)+'</b> sudah dicatat sebelumnya, dibuka.'); render(); if(window.scrollTo) window.scrollTo({ top:0 }); return;
+    }
+    if(KQ.has(no)){ QS.newf = {}; toast("info", 'Surat jalan <b>'+esc(no)+'</b> sudah dicatat sebelumnya, dibuka.'); KQ.open(no); return; }
+    KQ.resetForm(); var d = sjLookup(no), k = d ? null : KQ.lookup(no); if(d) QS.newf.found = d; else if(k) QS.newf.kar = k; else QS.newf.miss = true;
+    render();
+  }
+  function startFromSj(){
+    var d = QS.newf.found; if(!d) return;
+    var a = qcArrRec(d.no); a.nopol = d.nopol||""; a.supplier = d.supplier||""; a.by = a.by || QX.by(); a.expect = d.rolls; a.sjCount = d.rolls.length; a.src = d.src;
+    if(!MATS.some(function(m){ return qcSpec(m.code); })) qcDemoSpec();
+    QS.arr = d.no; QS.view = "arr"; QS.tab = "visual"; QS.newf = {}; QS.last = ""; QS.cur = ""; saveState();
+    toast("ok", 'Surat jalan <b>'+esc(d.no)+'</b> dimuat: '+d.rolls.length+' roll. Scan barcode tiap roll, sistem mencocokkan ke daftar ini.');
+    render(); focusScan();
+  }
+  function parseList(txt){
+    var out = [], seen = {};
+    String(txt||"").split(/\r?\n/).forEach(function(line){
+      var tk = line.trim().split(/[\t;,]+|\s{2,}|\s+/).filter(Boolean); if(!tk.length) return;
+      var m = "", id = "";
+      if(tk.length>=2 && /^\d{6,8}$/.test(tk[0])){ m = tk[0]; id = tk[1]; } else if(tk.length>=2 && /^\d{6,8}$/.test(tk[1])){ id = tk[0]; m = tk[1]; } else id = tk[0];
+      id = id.toUpperCase(); if(!id || seen[id]) return; seen[id] = 1; out.push({ su:id, mat:m });
+    });
+    return out;
+  }
+  function createArrival(){
+    var no = $("#nf-no").value.trim().toUpperCase().replace(/\s+/g, "-");
+    QS.newf = { no:$("#nf-no").value, miss:true, type:"jr", nopol:$("#nf-nopol") ? $("#nf-nopol").value : "", sup:$("#nf-sup") ? $("#nf-sup").value : "", cnt:$("#nf-cnt") ? $("#nf-cnt").value : "", list:$("#nf-list") ? $("#nf-list").value : "" };
+    if(!no){ toast("crit", "Isi dulu no surat jalan / no kedatangan."); return render(); }
+    var cntN = parseInt($("#nf-cnt").value, 10), lst0 = parseList($("#nf-list").value);
+    if(!lst0.length && (isNaN(cntN) || cntN<1)){ toast("crit", "Isi jumlah roll di surat jalan. Angka ini jadi batas scan."); return render(); }
+    var exists = qcArrivals().some(function(x){ return x.arr===no; }), a = qcArrRec(no);
+    a.nopol = $("#nf-nopol").value.trim().toUpperCase(); a.supplier = $("#nf-sup").value.trim(); var lst = lst0; if(lst.length){ a.expect = lst; a.sjCount = lst.length; } else { a.sjCount = cntN; }
+    if(!MATS.some(function(m){ return qcSpec(m.code); })) qcDemoSpec();
+    QS.arr = no; QS.view = "arr"; QS.tab = "visual"; QS.newf = {}; QS.last = ""; saveState();
+    toast("ok", (exists ? 'Kedatangan <b>'+esc(no)+'</b> sudah ada, data diperbarui.' : 'Kedatangan <b>'+esc(no)+'</b> dibuat.')+(lst.length ? ' '+lst.length+' ID dari surat jalan dimuat.' : '')+' Pilih no material, lalu scan roll.');
+    render(); focusScan();
+  }
+  function focusScan(){ if(!QS.typed && window.matchMedia && window.matchMedia("(pointer:coarse)").matches) return; var el = $("#v-code"); if(el) try{ el.focus(); }catch(e){} }
+
+  /* daftarkan 1 roll ke kedatangan aktif; mengembalikan teks hasil singkat */
+  function register(code, mat){
+    code = String(code||"").trim().toUpperCase(); if(!code) return { ok:false, text:"" };
+    if(!QS.arr){ return { ok:false, cls:"crit", text:"Buat kedatangan dulu (tombol + Kedatangan baru)." }; }
+    var ex = qcRec(code);
+    if(ex && ex.arr===QS.arr && !ex.vis){ QS.cur = code; return { ok:true, text:code }; }
+    if(ex) return { ok:false, cls:ex.arr===QS.arr ? "info" : "warn", text: ex.arr===QS.arr ? code+" sudah discan dan sudah selesai dicek." : code+" sudah tercatat di kedatangan "+ex.arr+". Periksa kalau ini kiriman ulang." };
+    var a = qcArrRec(QS.arr), m = "", hasList = !!(a.expect && a.expect.length);
+    var extra = false;
+    if(hasList){
+      var it = a.expect.filter(function(x){ return x.su===code; })[0];
+      if(it) m = it.mat; else { extra = true; var other = sjFindRoll(code); if(other) m = other.mat; }
+    }
+    var tgt = expectedTotal(), cnt = qcRecsOf(QS.arr).filter(function(r){ return !r.extra; }).length;
+    if(!extra && tgt && cnt>=tgt) return { ok:false, full:true, cls:"warn", text:"Jumlah roll sudah lengkap ("+cnt+" dari "+tgt+" di surat jalan), "+code+" tidak dicatat. Kalau ada yang salah scan, hapus dulu scan yang salah." };
+    if(!m){ var t = taskByIdCode(code); if(t) m = t.mat; }
+    if(!m){ var l = locateSU(code); if(l) m = l.c.mat; }
+    if(!m) m = mat || (hasList ? "" : QS.mat);
+    
+    if(!m && !extra) return { ok:false, cls:"crit", text:"Pilih dulu no material kelompok ini, lalu scan "+code+" lagi." };
+    var nr = qcNewRec(code, m, QS.arr); if(extra){ nr.extra = true; QS.warn = code; } QS.cur = code; QS.last = code; QS.hl = ""; saveState();
+    return { ok:true, text:code };
+  }
+  function toTop(){ if(window.scrollTo) window.scrollTo({ top:0 }); }
+  function scanCode(code, mat){
+    var res = register(code, mat); if(!res.text) return;
+    if(!res.ok) toast(res.cls, esc(res.text));
+    render(); toTop(); if(!res.ok) focusScan();
+  }
+  function camScan(note){
+    openCam("Scan roll", "Arahkan kamera ke barcode roll. Setelah terbaca, cek visualnya langsung muncul.", function(code){ scanCode(code); });
+    QS.viaCam = !!CAM.inst; if(note && CAM.inst) $("#cam-msg").textContent = note;
+  }
+  function simScan(n){
+    var a = QS.arr ? qcArrRec(QS.arr) : null, got = 0, hasList = !!(a && a.expect && a.expect.length);
+    if(hasList){
+      missingExpected().slice(0, n).forEach(function(x){ var res = register(x.su); if(res.ok) got++; });
+    } else {
+      outer: for(var li=0; li<LINES.length; li++) for(var bi=0; bi<LINES[li].bins.length; bi++){ var b = LINES[li].bins[bi]; for(var ci=0; ci<b.cols.length; ci++) for(var si=0; si<b.cols[ci].stacks.length; si++) for(var k=0; k<b.cols[ci].stacks[si].units.length; k++){
+        var u = b.cols[ci].stacks[si].units[k]; if(!u.id || u.pending || qcRec(u.id)) continue;
+        var res = register(u.id); if(res.ok){ got++; if(got>=n) break outer; } else if(res.full) break outer; } }
+    }
+    if(n>1){ QS.cur = ""; QS.warn = ""; }
+    if(!got) toast("warn", "Tidak ada ID roll lagi untuk disimulasikan."); else if(n>1) toast("ok", got+" roll discan (simulasi).");
+    render(); toTop();
+  }
+
+  function labTarget(recs){ var by = {}; recs.forEach(function(r){ by[r.mat] = (by[r.mat]||0)+1; }); var t = 0; Object.keys(by).forEach(function(k){ t += Math.max(1, Math.ceil(by[k]*QC_RATE)); }); return t; }
+  // urutan roll di surat jalan (mulai 1); 0 = tidak tertulis di surat jalan
+  function sjNo(su){ var a = QS.arr ? qcArrRec(QS.arr) : null, ex = (a && a.expect) || []; for(var i=0;i<ex.length;i++) if(ex[i].su===su) return i+1; return 0; }
+  function posTxt(r){ var l = qcLocate(r.su); return l.placed ? 'Bin '+esc(l.where) : 'Transit, belum masuk bin'; }
+  // daftar dikelompokkan per no material; tiap bagian dan tiap kelompok bisa dibuka-tutup, pilihan petugas diingat
+  function isOpen(key, def){ var v = QS.fold[key]; return v===undefined ? !!def : v; }
+  function foldHead(key, open, cls, inner){ return '<button type="button" class="'+cls+'" data-fold="'+esc(key)+'" aria-expanded="'+open+'">'+inner+'<em aria-hidden="true"></em></button>'; }
+  function sec(key, title, n, tone, body, def){
+    var k = QS.arr+"|"+key, o = isOpen(k, def);
+    return '<div class="card fold sec '+tone+(o ? ' open' : '')+'">'+foldHead(k, o, "sec-h", '<span>'+title+'</span><i>'+n+'</i>')+'<div class="fb">'+body+'</div></div>';
+  }
+  function byMat(items, fn, key, openMat){
+    var g = {}, o = []; items.forEach(function(x){ if(!g[x.mat]){ g[x.mat] = []; o.push(x.mat); } g[x.mat].push(x); });
+    return o.map(function(m){
+      var k = QS.arr+"|"+key+"|"+m, open = isOpen(k, o.length===1 || (openMat!==undefined && m===openMat));
+      var bad = 0, lab = 0; g[m].forEach(function(x){ var r = qcRec(x.su); if(!r || r.arr!==QS.arr) return; if(r.extra || everProblem(r)) bad++; if(r.samp) lab++; });
+      var info = g[m].length+' roll'+(key==="done" && lab ? ' &middot; '+lab+' ke lab' : '');
+      return '<div class="mgrp fold'+(open ? ' open' : '')+'">'+foldHead(k, open, "mh", '<div><b>'+(m || 'No material belum ada')+'</b><span>'+(m ? esc(qcTypeLabel(m)) : '')+'</span></div><i>'+info+(bad && key!=="new" ? '<strong>'+bad+' bermasalah</strong>' : '')+'</i>')+'<div class="fb">'+g[m].map(fn).join("")+'</div></div>';
+    }).join("");
+  }
+  // satu bentuk baris roll dipakai di semua daftar: ID, status, keterangan, satu tombol
+  function rowHtml(su, tag, sub, act, det){
+    var inner = '<span class="rl-id">'+esc(su)+'</span>'+(tag ? '<span class="rl-tag">'+tag+'</span>' : '')+(sub ? '<span class="rl-sub">'+sub+'</span>' : '');
+    return '<div class="rl" data-row="'+esc(su)+'">'+(det ? '<button type="button" class="rl-main" data-det="'+esc(su)+'">'+inner+'<span class="rl-go">Lihat detail &rsaquo;</span></button>' : '<div class="rl-main">'+inner+'</div>')+(act ? '<div class="rl-act">'+act+'</div>' : '')+'</div>';
+  }
+  function missRow(x){ return rowHtml(x.su, '<span class="tag dim">Belum discan</span>', 'Urutan ke-'+sjNo(x.su)+' di surat jalan', '<button type="button" data-pick="'+esc(x.su)+'">Cek tanpa scan</button>'); }
+  function scanRow(r){
+    var act = "";
+    if(!r.vis) act = '<button type="button" class="primary" data-vopen="'+esc(r.su)+'">Cek visual</button>';
+    else if(everProblem(r)) act = rollNeeds(r) ? '<button type="button" class="badbtn" data-case="'+r.mat+'">Tangani</button>' : '';
+    else if(!r.lab) act = '<button type="button"'+(r.samp ? ' class="on-lab"' : '')+' data-labtog="'+esc(r.su)+'">'+(r.samp ? '&#10003; Masuk lab' : 'Kirim ke lab')+'</button>';
+    return rowHtml(r.su, qcTag(r.su)+xTag(r), posTxt(r), act, !!r.vis);
+  }
+  function visChecklist(r){
+    var ch = r.chk || {}, pr = qcVisProgress(r), fin = QS.fin===r.su && !!r.vis, reop = !!r.vis && !fin, a = qcArrRec(r.arr), hasList = !!(a.expect && a.expect.length);
+    var h = '<button type="button" class="back" data-vclose="1">&larr; '+(reop ? 'Kembali' : fin ? 'Selesai' : 'Scan roll lain (cek ini nanti)')+'</button>';
+    h += '<div class="card vischk'+(r.extra ? ' bad' : '')+'"><div class="rr-top" style="align-items:flex-start"><div><div class="vk">'+(reop ? 'UBAH CEK VISUAL' : 'CEK VISUAL')+' &middot; '+esc(r.arr)+'</div><span class="rr-id" style="font-size:1.25rem">'+esc(r.su)+'</span><div class="rr-meta">'+(r.mat ? r.mat+' &middot; '+esc(qcTypeLabel(r.mat)) : 'No material belum dipilih')+'</div>'+(r.extra ? '<div style="margin-top:4px">'+xTag(r)+'</div>' : hasList ? '<div style="margin-top:4px"><span class="tag ok">Ada di surat jalan</span></div>' : '')+'</div><div class="vprog"><b>'+pr.n+'/'+pr.total+'</b><span>dicek</span></div></div>';
+    QC_VIS.forEach(function(p, i){
+      var v = ch[p.k];
+      h += '<div class="vrow '+(v || "none")+'"><div class="vq"><b>'+esc(p.k)+'</b><span>'+esc(p.hint)+'</span></div><div class="vbtn"><button type="button" class="vb ok'+(v==="ok" ? ' on' : '')+'" data-vans="'+esc(r.su)+'" data-pi="'+i+'" data-val="ok">&#10003; OK</button><button type="button" class="vb bad'+(v==="bad" ? ' on' : '')+'" data-vans="'+esc(r.su)+'" data-pi="'+i+'" data-val="bad">&#10007; Temuan</button></div></div>';
+    });
+    if(r.extra) h += matPick(r);
+    if(!r.mat && !pr.left.length) h += '<div class="msg show crit" style="margin:0">Tinggal pilih no material roll ini, lalu cek selesai.</div>';
+    if(pr.bad || (r.extra && r.vis)) h += QX.box(r);
+    if(reop) h += '<div class="msg show '+(pr.left.length || pr.bad ? 'warn' : 'ok')+'" style="margin:10px 0 0">'+(pr.left.length ? 'Belum dicek: <b>'+pr.left.map(esc).join(", ")+'</b>' : pr.bad ? 'Ada '+pr.bad+' temuan. Roll ini masuk Perlu tindakan.' : 'Semua parameter OK.')+'</div>';
+    h += '<div class="bar-row" style="margin-top:10px">'+(fin ? QX.finBtn(r, 'data-vclose="1"') : reop ? '<button type="button" class="primary" data-vclose="1" style="min-height:44px">Selesai</button>' : '<button type="button" data-unreg="'+esc(r.su)+'">Salah scan, hapus</button>')+'</div></div>';
+    return h+(QS.warn===r.su ? warnPop(r) : '');
+  }
+  // satu daftar saja: material yang ada di surat jalan ini di atas, sisanya di bawah
+  function matPick(r){
+    var a = qcArrRec(r.arr), ms = []; (a.expect||[]).forEach(function(x){ if(x.mat && ms.indexOf(x.mat)<0) ms.push(x.mat); });
+    function opt(code){ return '<option value="'+code+'"'+(r.mat===code ? ' selected' : '')+'>'+code+' &middot; '+esc(qcTypeLabel(code))+'</option>'; }
+    var rest = MATS.map(function(m){ return m.code; }).filter(function(c){ return ms.indexOf(c)<0; });
+    return '<div class="mpick'+(r.mat ? '' : ' need')+'"><label for="mp-sel"><b>No material roll ini</b></label><select id="mp-sel"><option value="">Pilih no material...</option>'+(ms.length ? '<optgroup label="Ada di surat jalan ini">'+ms.map(opt).join("")+'</optgroup><optgroup label="Material lain">'+rest.map(opt).join("")+'</optgroup>' : rest.map(opt).join(""))+'</select></div>';
+  }
+  function warnPop(r){
+    return '<div class="pop" role="alertdialog" aria-labelledby="pop-t"><div class="pop-b"><div class="pop-i">!</div><h3 id="pop-t">ID roll tidak ada di surat jalan</h3><div class="rr-id" style="font-size:1.3rem">'+esc(r.su)+'</div><p>Tidak tertulis di surat jalan '+esc(r.arr)+'. Roll ini tetap ditambahkan ke daftar dengan tanda merah dan bisa dicek seperti biasa.</p><button type="button" class="primary wide big" data-warnok="1">Lanjut cek visual</button><button type="button" class="wide" data-unreg="'+esc(r.su)+'">Salah scan, hapus</button></div></div>';
+  }
+  function answer(su, pk, val){
+      var rr = qcRec(su), wasDone = !!rr.vis;
+      var pr = qcVisAnswer(su, pk, val); if(pr && pr.done && !rr.mat){ rr.vis = null; saveState(); render(); return; } saveState();
+      if(pr && pr.done){
+        rr.vis.by = QX.by(); saveState();
+        // ada masalah: tetap di layar ini dulu supaya buktinya difoto
+        if(!wasDone && (rr.vis.flags.length || rr.extra)){ QS.fin = su; return render(); }
+        if(!wasDone) return finRoll(rr);
+      }
+      render();
+  }
+  function finRoll(rr){
+    var su = rr.su, fl = rr.vis.flags, prob = fl.length || rr.extra; QS.fin = "";
+    QX.log(rr, "Cek visual", (fl.length ? "Temuan: "+fl.join(", ") : "Semua OK")+(rr.extra ? ". Tidak ada di surat jalan" : "")); saveState();
+    var ub = ' <button type="button" data-vopen="'+esc(su)+'" style="margin-left:6px">Ubah</button>', tg2 = expectedTotal(), sisa = !tg2 || stat().dn<tg2;
+    QS.cur = ""; toast(prob ? "warn" : "ok", '<b>'+esc(su)+'</b> selesai dicek: '+(fl.length ? 'ada temuan ('+esc(fl.join(", "))+'), masuk Perlu tindakan.' : rr.extra ? 'tidak ada di surat jalan, masuk Perlu tindakan.' : 'semua OK.')+ub);
+    render(); toTop();
+    if(sisa && QS.viaCam) camScan(su+" selesai"+(prob ? " (ada temuan)" : "")+". Scan roll berikutnya."); else focusScan();
+  }
+  function setMat(m){
+    var r = qcRec(QS.cur); if(!r || !m) return; r.mat = m; r.ts = Date.now();
+    var pr = qcVisProgress(r); if(!r.vis && !pr.left.length){ var k = QC_VIS[0].k; answer(r.su, k, r.chk[k]); return; }
+    saveState(); render();
+  }
+  function detView(r){
+    var a = qcArrRec(r.arr), sp = qcSpec(r.mat), fl = (r.vis && r.vis.flags) || [], ch = r.chk || {}, no = sjNo(r.su), l = qcLocate(r.su);
+    var kv = function(k, v){ return '<div class="kv"><span>'+k+'</span><b>'+v+'</b></div>'; };
+    var h = '<button type="button" class="back" data-detx="1">&larr; Kembali</button><div class="card"><div><span class="rr-id" style="font-size:1.3rem">'+esc(r.su)+'</span><div style="margin-top:6px; display:flex; gap:6px; flex-wrap:wrap">'+qcTag(r.su)+xTag(r)+'</div></div><div>'+
+      kv('No material', r.mat+'<br><small>'+esc(qcTypeLabel(r.mat))+'</small>')+kv('Surat jalan', esc(r.arr)+(no ? '<br><small>urutan ke-'+no+'</small>' : ''))+(a.nopol || a.supplier ? kv('Truk / supplier', esc(a.nopol||"–")+'<br><small>'+esc(a.supplier||"–")+'</small>') : '')+kv('Lokasi sekarang', posTxt(r)+(l.placed ? '<br><small>line '+esc(l.line)+', '+esc(accessTxt(l))+'</small>' : ''))+
+      (r.disp ? kv('Keputusan QC', decCell(r)+(r.dispNote ? '<br><small>'+esc(r.dispNote)+'</small>' : '')) : '')+'</div></div>';
+    h += '<div class="card"><h3>Cek visual</h3><div>'+(r.vis ? QC_VIS.map(function(p){ var bad = ch[p.k] ? ch[p.k]==="bad" : fl.indexOf(p.k)>=0; return kv(esc(p.k), bad ? '<span class="tag crit">Temuan</span>' : '<span class="tag ok">OK</span>'); }).join("") : '<p class="sub">Belum dicek.</p>')+'</div>'+(!r.lab && !r.disp ? '<button type="button" class="wide" data-vopen="'+esc(r.su)+'">Ubah cek visual</button>' : '')+(srcLines(r).length ? QX.box(r) : '')+'</div>';
+    h += '<div class="card"><h3>Hasil lab</h3>';
+    if(QS.labEdit===r.su && r.lab) h += '<p class="sub">Ganti angka yang salah atau lengkapi yang kosong.</p>'+labForm(r, true)+'<button type="button" class="wide" data-labeditx="1">Batal</button>';
+    else if(r.lab) h += valGrid(r)+(r.disp ? '' : '<button type="button" class="wide" data-labedit="'+esc(r.su)+'">Perbaiki angka lab</button>');
+    else if(r.samp) h += '<p class="sub">Menunggu hasil lab sejak '+ageTxt(r.samp.ts)+' yang lalu.</p>'+labForm(r);
+    else h += '<p class="sub">Roll ini tidak dites lab.</p>'+(r.vis && !everProblem(r) ? '<button type="button" class="wide" data-labtog="'+esc(r.su)+'">Kirim ke lab</button>' : '');
+    var ho = r.labHist && r.labHist.length ? r.labHist[r.labHist.length-1] : null;
+    if(ho) h += '<div class="note" style="margin:0">Hasil sebelum cek ulang: '+QC_PARAMS.map(function(p){ return p.n+' '+fmtN(ho.vals[p.k], 2); }).join(", ")+'</div>';
+    h += '</div>';
+    if(rollNeeds(r)) h += '<button type="button" class="primary wide" data-case="'+r.mat+'" style="margin-top:12px">Tangani di Perlu tindakan</button>';
+    if(!r.lab && !r.disp && !r.samp) h += QS.confirm==="del" ? '<div class="card"><b>Hapus '+esc(r.su)+' beserta hasil cek visualnya?</b><div class="two"><button type="button" class="badbtn" data-unreg="'+esc(r.su)+'">Ya, hapus</button><button type="button" data-delno="1">Batal</button></div></div>' : '<button type="button" class="wide plain" data-delask="1">Salah scan? Hapus roll ini</button>';
+    return h;
+  }
+  // layar fokus: satu roll saja, tanpa header, tab, atau daftar lain
+  function focusView(){
+    if(!QS.arr) return "";
+    var d = QS.det ? qcRec(QS.det) : null; if(d && d.arr===QS.arr && !QS.cur) return detView(d);
+    if(QS.tab!=="visual") return "";
+    var c = QS.cur ? qcRec(QS.cur) : null; return c && c.arr===QS.arr ? visChecklist(c) : "";
+  }
+  function renderVisual(){
+    var recs = curRecs(), a = QS.arr ? qcArrRec(QS.arr) : null, h = toastHtml();
+    if(!a) return h;
+    var hasList = !!(a.expect && a.expect.length), tgt = expectedTotal(), dn = recs.filter(function(r){ return !r.extra; }).length, full = tgt && dn>=tgt;
+    var todo = recs.filter(function(r){ return !r.vis; }), done = recs.filter(function(r){ return r.vis; }), miss = missingExpected();
+    var scan = (hasList ? '' : '<label class="fld">No material kelompok ini<select id="v-mat">'+matOptions(QS.mat)+'</select></label>')+
+      '<button type="button" class="primary wide big" id="v-cam">Scan pakai kamera</button>'+
+      '<div class="inrow"><input type="text" id="v-code" placeholder="atau ketik ID roll" autocomplete="off" autocapitalize="characters"><button type="button" id="v-go">Lanjut</button></div>'+
+      '<details class="mini"><summary>Coba tanpa barcode (simulasi)</summary><div class="two" style="margin-top:8px"><button type="button" id="sim-1">Scan 1 roll</button><button type="button" id="sim-all">Scan semua sisanya</button></div></details>';
+    if(!full) h += '<div class="card"><h3>'+(tgt ? 'Scan roll ke-'+(dn+1)+' dari '+tgt : 'Scan roll')+'</h3>'+scan+'</div>';
+    else if(todo.length) h += '<div class="msg show info">Semua '+tgt+' roll sudah discan. Tinggal <b>'+todo.length+' roll</b> belum dicek visual.</div>';
+    else h += '<div class="msg show ok">Semua '+tgt+' roll surat jalan sudah discan dan dicek.</div>';
+
+    if(recs.length+miss.length>8) h += '<input type="text" class="find" data-find="1" placeholder="Cari ID roll di daftar" autocomplete="off" autocapitalize="characters" style="margin-top:12px">';
+    if(todo.length) h += sec("todo", "Belum selesai dicek", todo.length, "warn", byMat(todo, scanRow, "todo"), true);
+    if(done.length){
+      var marked = recs.filter(function(r){ return r.samp; }).length;
+      h += sec("done", "Sudah dicek", done.length, "ok", '<p class="sub">Tekan <b>Kirim ke lab</b> di roll yang mau dites. <b>'+marked+' roll</b> sudah dipilih, standar 20% sekitar '+labTarget(recs)+' roll.</p>'+byMat(done.slice().reverse(), scanRow, "done"), !todo.length && !miss.length);
+    }
+    if(miss.length) h += sec("miss", "Belum discan", miss.length, "dim", '<p class="sub">Barcode rusak? Tekan <b>Cek tanpa scan</b>.</p>'+byMat(miss, missRow, "miss"), false);
+    if(full && hasList) h += '<div class="card"><details class="mini"><summary>Ada roll yang tidak tertulis di surat jalan?</summary><div style="display:flex; flex-direction:column; gap:10px; margin-top:10px">'+scan+'</div></details></div>';
+    return h;
+  }
+
+  /* ---------- tab 2: sampel & lab ---------- */
+  function inState(r, k, v){ var sp = qcSpec(r.mat), x = num(v); return x===null || isNaN(x) || !sp ? null : qcInSpec(x, sp[k]); }
+  function labForm(r, edit){
+    var sp = qcSpec(r.mat);
+    return '<div class="lf">'+QC_PARAMS.map(function(p){
+      var dk = r.su+"|"+p.k, v = QS.draft[dk]!==undefined ? QS.draft[dk] : (edit && r.lab && r.lab.vals[p.k]!=="" && r.lab.vals[p.k]!==undefined ? String(r.lab.vals[p.k]).replace(".", ",") : ""), st = inState(r, p.k, v), hint = sp ? rngTxt(sp[p.k]) : "";
+      return '<label class="'+(st===false ? 'out' : st ? 'in' : '')+'"><span>'+p.n+'</span><input inputmode="decimal" autocomplete="off" data-lab="'+p.k+'" data-su="'+esc(r.su)+'" value="'+esc(v)+'" placeholder="'+p.u.replace("m2","m²")+'"><small>'+(hint ? 'Batas '+esc(hint) : 'Belum ada spek')+'</small></label>';
+    }).join("")+'</div><button type="button" class="primary wide" data-labsave="'+esc(r.su)+'">Simpan hasil lab</button>';
+  }
+  function valGrid(r){
+    var sp = qcSpec(r.mat);
+    return '<div class="lf ro">'+QC_PARAMS.map(function(p){ var v = r.lab.vals[p.k], st = sp ? qcInSpec(v, sp[p.k]) : null, hint = sp ? rngTxt(sp[p.k]) : ""; return '<div class="'+(st===false ? 'out' : st ? 'in' : '')+'"><span>'+p.n+'</span><b>'+(v==="" || v===undefined ? 'kosong' : fmtN(v, 2))+'</b><small>'+(hint ? 'Batas '+esc(hint) : p.u.replace("m2","m²"))+'</small></div>'; }).join("")+'</div>';
+  }
+  function renderLab(){
+    var recs = curRecs(), h = toastHtml();
+    var wait = recs.filter(function(r){ return r.samp && !r.lab; }).sort(function(a, b){ return a.samp.ts-b.samp.ts; }), done = recs.filter(function(r){ return r.lab; }).sort(function(a, b){ return b.lab.ts-a.lab.ts; });
+    var pick = recs.filter(function(r){ return r.vis && !r.samp && !r.lab && !everProblem(r); });
+    if(!wait.length && !done.length && !pick.length) return h+'<div class="card"><h3>Belum ada roll untuk lab</h3><p class="sub">Scan dan cek visual roll dulu di langkah 1. Setelah itu roll-nya muncul di sini.</p><button type="button" class="primary wide" data-goto="visual">Ke langkah 1</button></div>';
+    var pickH = pick.length ? sec("pick", "Pilih roll untuk lab", pick.length, "dim", '<p class="sub">Tekan <b>Kirim ke lab</b> di roll yang mau dites. Standar 20%, sekitar '+labTarget(recs)+' roll. Sudah dipilih <b>'+recs.filter(function(r){ return r.samp; }).length+' roll</b>.</p>'+byMat(pick, scanRow, "pick"), !wait.length && !done.length) : '';
+    if(wait.length){
+      var opr = wait.filter(function(r){ return r.su===QS.labOpen; })[0] || wait[0], op = opr.su;
+      h += sec("wait", "Menunggu hasil lab", wait.length, "warn", '<p class="sub">Tekan ID roll, isi angkanya, lalu simpan. Angka di luar batas langsung merah.</p>'+byMat(wait, function(r){
+        var o = r.su===op; return '<div class="acc'+(o ? ' on' : '')+'"><button type="button" class="acc-h" data-labopen="'+esc(r.su)+'" aria-expanded="'+o+'"><span class="rl-id">'+esc(r.su)+'</span>'+(r.samp.re ? '<span class="rl-tag"><span class="tag info">Cek ulang</span></span>' : '')+'<span class="rl-sub">'+posTxt(r)+' &middot; menunggu '+ageTxt(r.samp.ts)+'</span>'+(o ? '' : '<span class="rl-go">Isi hasil &rsaquo;</span>')+'</button>'+(o ? labForm(r)+(r.samp.re ? '' : '<button type="button" class="plain" data-labtog="'+esc(r.su)+'">Batal kirim ke lab</button>') : '')+'</div>'; }, "wait", opr.mat), true);
+    } else if(done.length) h += '<div class="msg show ok">Semua roll yang masuk lab sudah ada hasilnya.</div>';
+    h += pickH;
+    if(done.length) h += sec("res", "Sudah ada hasil", done.length, "ok", byMat(done, function(r){ return '<div class="acc"><button type="button" class="acc-h" data-det="'+esc(r.su)+'"><span class="rl-id">'+esc(r.su)+'</span><span class="rl-tag">'+qcTag(r.su)+'</span><span class="rl-go">Lihat detail &rsaquo;</span></button>'+valGrid(r)+'</div>'; }, "res"), false);
+    return h;
+  }
+
+  /* ---------- tab 3: perlu tindakan (per kasus = no material dalam 1 kedatangan) ---------- */
+  function histOut(r){ var h = r.labHist && r.labHist.length ? r.labHist[r.labHist.length-1] : null, sp = qcSpec(r.mat), out = []; if(!h || !sp) return out; QC_PARAMS.forEach(function(p){ var v = h.vals[p.k]; if(qcInSpec(v, sp[p.k])===false) out.push(p.n+" "+fmtN(v, 2)+" "+p.u); }); return out; }
+  function locHtml(r){ var l = qcLocate(r.su); return l.placed ? 'Bin <b>'+esc(l.where)+'</b> (line '+esc(l.line)+') &middot; '+esc(accessTxt(l)) : '<b>'+esc(l.where)+'</b>'; }
+  function caseLeft(c){ var w = 0, h = 0, d = 0; c.rolls.forEach(function(r){ var n = rollNeeds(r); if(n==="wait") w++; else if(n==="decide"){ if(r.disp==="hold") h++; else d++; } }); return { w:w, h:h, d:d }; }
+  function afterCaseAction(){
+    if(!QS.issue) return;
+    var c = casesOf(curRecs()).filter(function(x){ return x.mat===QS.issue; })[0];
+    if(c && !c.open){ var mat = QS.issue, prev = QS.msg ? QS.msg.text+'<br>' : ''; QS.issue = ""; QS.impSel = {}; toast("ok", prev+'<b>Kasus no material '+mat+' selesai</b> dan dipindah ke "Kasus selesai".'); }
+  }
+  function rollNeeds(r){
+    var k = qcStatus(r.su).key;
+    if(r.extra && r.vis && !r.disp && !(r.samp && r.samp.re && !r.lab)) return "decide";
+    if(r.samp && r.samp.re && !r.lab) return "wait";
+    if((k==="visfind" || k==="labout") && !r.disp) return "decide";
+    if(r.samp && r.samp.re && r.lab && !r.disp) return "decide";
+    if(r.disp==="hold") return "decide";
+    return "";
+  }
+  function everProblem(r){ var k = qcStatus(r.su).key; return k==="visfind" || k==="labout" || (!!r.extra && !!r.vis) || !!r.disp || !!(r.samp && r.samp.re) || !!(r.labHist && r.labHist.length); }
+  function casesOf(recs){
+    var by = {}, out = [];
+    recs.forEach(function(r){ if(!everProblem(r)) return; if(!by[r.mat]){ by[r.mat] = { mat:r.mat, open:false }; out.push(by[r.mat]); } });
+    out.forEach(function(c){ c.rolls = recs.filter(function(r){ return r.mat===c.mat; }); c.open = c.rolls.some(function(r){ return rollNeeds(r); }); });
+    return out;
+  }
+  function openCases(){ return casesOf(curRecs()).filter(function(c){ return c.open; }); }
+  function labCell(r){
+    if(r.samp && !r.lab) return '<span class="tag warn">'+(r.samp.re ? 'Menunggu cek ulang lab' : 'Menunggu hasil lab')+'</span>';
+    if(!r.lab) return '<span class="tag dim">Belum dites lab</span>';
+    var v = qcVerdict(r), re = r.labHist && r.labHist.length;
+    return '<span class="tag '+(v.state==="out" ? 'crit' : v.state==="ok" ? 'ok' : 'info')+'">'+(re ? 'Cek ulang ' : 'Lab ')+(v.state==="out" ? 'di luar spek' : v.state==="ok" ? 'dalam spek' : 'terisi, spek belum ada')+'</span>';
+  }
+  function decCell(r){
+    if(r.disp==="hold") return '<span class="tag warn">Hold</span>';
+    if(r.disp==="reject") return '<span class="tag crit">Reject</span>';
+    if(r.disp==="release") return '<span class="tag ok">OK</span>';
+    return '<span class="tag dim">Belum diputuskan</span>';
+  }
+  function srcLines(r){ var o = problemLines(r), ho = histOut(r); if(ho.length) o.push("Hasil lab awal di luar batas: "+ho.join(", ")); return o; }
+  function leftTxt(c){ var L = caseLeft(c), t = []; if(L.d) t.push('<b>'+L.d+' roll</b> belum diputuskan'); if(L.w) t.push('<b>'+L.w+' roll</b> menunggu cek ulang lab'); if(L.h) t.push('<b>'+L.h+' roll</b> masih Hold, putuskan OK atau Reject'); return t; }
+  function renderIssue(){
+    var all = casesOf(curRecs()), open = all.filter(function(c){ return c.open; }), done = all.filter(function(c){ return !c.open; }), h = toastHtml();
+    if(!all.length) return h+'<div class="card"><h3>Tidak ada roll bermasalah</h3><p class="sub">Roll otomatis muncul di sini kalau ada temuan visual atau hasil lab di luar batas.</p></div>';
+    var c = QS.issue ? all.filter(function(x){ return x.mat===QS.issue; })[0] : null;
+    if(!c){
+      var card = function(x){ var src = x.rolls.filter(function(r){ return srcLines(r).length; }), left = leftTxt(x);
+        return '<div class="acc"><div class="mh"><div><b>'+x.mat+'</b><span>'+esc(qcTypeLabel(x.mat))+'</span></div><i>'+x.rolls.length+' roll</i></div>'+src.map(function(r){ return '<div class="src"><b>'+esc(r.su)+'</b> '+decCell(r)+srcLines(r).map(function(p){ return '<span>'+esc(p)+'</span>'; }).join("")+'</div>'; }).join("")+
+          (left.length ? '<div class="note" style="margin:0">Sisa: '+left.join(", ")+'.</div>' : '')+'<button type="button" class="wide'+(x.open ? ' primary' : '')+'" data-case="'+x.mat+'">'+(x.open ? 'Tangani' : 'Lihat')+'</button></div>'; };
+      h += open.length ? '<div class="card"><h3>Perlu tindakan ('+open.length+' kasus)</h3><p class="sub">Satu kasus berisi semua roll dengan no material yang sama di kedatangan ini.</p>'+open.map(card).join("")+'</div>' : '<div class="msg show ok">Semua kasus sudah diputuskan.</div>';
+      if(done.length) h += '<div class="card"><details class="mini"'+(open.length ? '' : ' open')+'><summary>Kasus selesai ('+done.length+')</summary><div style="display:flex; flex-direction:column; gap:10px; margin-top:10px">'+done.map(card).join("")+'</div></details></div>';
+      return h;
+    }
+    var sel = c.rolls.filter(function(r){ return QS.impSel[r.su]; }).length, left = leftTxt(c);
+    var row = function(r){
+      var on = !!QS.impSel[r.su], waiting = r.samp && !r.lab;
+      return '<div class="acc'+(on ? ' on' : '')+'"><label class="pick"><input type="checkbox" data-imp="'+esc(r.su)+'"'+(on ? ' checked' : '')+'><div><span class="rl-id">'+esc(r.su)+'</span><span class="rl-sub">'+posTxt(r)+'</span><span class="rl-tag">'+decCell(r)+' '+labCell(r)+xTag(r)+'</span></div></label>'+srcLines(r).map(function(p){ return '<div class="why">'+esc(p)+'</div>'; }).join("")+(srcLines(r).length ? QX.box(r) : '')+(r.dispNote ? '<div class="note" style="margin:0">Catatan: '+esc(r.dispNote)+'</div>' : '')+
+        (r.lab ? valGrid(r) : '')+(waiting ? '<div class="note" style="margin:0"><b>Isi hasil '+(r.samp.re ? 'cek ulang ' : '')+'lab roll ini:</b></div>'+labForm(r) : '')+'</div>'; };
+    var src = c.rolls.filter(function(r){ return srcLines(r).length; }), oth = c.rolls.filter(function(r){ return !srcLines(r).length; });
+    h += '<button type="button" class="back" data-case="">&larr; Semua kasus</button><div class="card"><div class="mh"><div><b>'+c.mat+'</b><span>'+esc(qcTypeLabel(c.mat))+'</span></div><i>'+c.rolls.length+' roll</i></div>'+
+      (left.length ? '<div class="msg show info" style="margin:0">Supaya kasus selesai: '+left.join(", ")+'.</div>' : '<div class="msg show ok" style="margin:0">Kasus ini sudah selesai. Keputusan masih bisa diubah.</div>')+
+      '<p class="sub">Centang roll, lalu pilih tindakan di bagian bawah layar.</p>'+
+      '<div class="grp-h crit">Roll yang bermasalah ('+src.length+')</div>'+src.map(row).join("")+
+      '<div class="grp-h">Roll lain, no material dan kedatangan sama ('+oth.length+')</div>'+(oth.length ? '<p class="sub">Belum terbukti bermasalah, tapi datang bersama roll di atas.</p><button type="button" class="wide" id="imp-oth">Centang semua roll lain</button>'+oth.map(row).join("") : '<p class="sub">Tidak ada roll lain.</p>')+'</div>'+
+      '<div class="actbar">'+(sel ? '<div class="ab-h"><b>'+sel+' roll dipilih</b><button type="button" class="plain" id="imp-none">Batal pilih</button></div><input type="text" id="imp-note" value="'+esc(QS.note)+'" placeholder="Catatan (opsional)"><div class="ab"><button type="button" id="imp-recheck">Cek lab ulang</button><button type="button" class="b-hold" id="imp-hold">Hold</button><button type="button" class="b-rej" id="imp-reject">Reject</button><button type="button" class="okbtn" id="imp-release">OK</button></div>' : '<div class="ab-h"><span>Centang roll dulu untuk memilih tindakan</span></div>')+'</div>';
+    return h;
+  }
+
+  /* ---------- pengaturan ---------- */
+  function rng(v){ return v ? [v[0]===null ? "" : v[0], v[1]===null ? "" : v[1]] : ["", ""]; }
+  function renderSet(){
+    var any = MATS.some(function(m){ return qcSpec(m.code); });
+    var so = isOpen("set-jr", false); return toastHtml()+QX.head("Master &amp; spek", "Desain acuan, batas hasil lab, dan sambungan ke sistem lain.")+(QX.hasDemo() ? '<div class="card"><div class="mh"><div><b>Data contoh sedang tampil</b><span>Hapus sebelum dipakai sungguhan. Data yang kamu input sendiri tetap ada.</span></div><button type="button" class="badbtn" id="demo-del">Hapus data contoh</button></div></div>' : '')+KQ.settings()+'<div class="card fold sec dim'+(so ? ' open' : '')+'">'+foldHead("set-jr", so, "sec-h", '<span>Jumbo roll: batas spek lab</span><i>'+MATS.length+'</i>')+'<div class="fb"><p class="sub">Dipakai untuk membandingkan hasil lab. Keputusan tetap di QC. Tekan no material untuk mengubah, kosongkan kalau tidak ada batas.</p>'+(any ? '' : '<button type="button" class="wide" id="spec-demo">Isi dengan angka contoh</button>')+
+      MATS.map(function(m){ var sp = qcSpec(m.code), o = QS.spOpen===m.code; return '<div class="acc'+(o ? ' on' : '')+'"><button type="button" class="acc-h" data-spopen="'+m.code+'" aria-expanded="'+o+'"><span class="rl-id">'+m.code+'</span><span class="rl-sub">'+esc(m.name)+(o ? '' : '<br>'+QC_PARAMS.map(function(p){ return p.n+' '+((sp && rngTxt(sp[p.k])) || '–'); }).join(" &middot; "))+'</span>'+(o ? '' : '<span class="rl-go">Ubah &rsaquo;</span>')+'</button>'+
+        (o ? QC_PARAMS.map(function(p){ var v = rng(sp && sp[p.k]); return '<div class="sp3"><b>'+p.n+'<small>'+p.u.replace("m2","m²")+'</small></b><label>Min<input inputmode="decimal" data-sp="'+m.code+'|'+p.k+'|0" value="'+String(v[0]).replace(".", ",")+'"></label><label>Maks<input inputmode="decimal" data-sp="'+m.code+'|'+p.k+'|1" value="'+String(v[1]).replace(".", ",")+'"></label></div>'; }).join("")+'<button type="button" class="primary wide" data-spsave="'+m.code+'">Simpan</button>' : '')+'</div>'; }).join("")+'</div></div>'+
+      '<div class="card"><h3>Sambungan ke sistem lain</h3><div>'+[["Gudang karton", "ok", "Tersambung", "Status QC muncul di gudang, surat jalan dari gudang muncul di sini."], ["Gudang jumbo roll", "ok", "Tersambung", "Posisi roll dan peringatan Hold / Reject."], ["SAP", "warn", "Simulasi", "Surat jalan dan master barang nanti diambil dari sini."], ["Production Control Center", "ok", "Tersambung", "Jadwal PPIC menentukan produk yang jalan di tiap mesin."], ["Intranet QC produksi", "dim", "Belum disambung", "Pengecekan 2 jam sekali per mesin. Nanti hasilnya digabung per mesin dan SKU FG."]].map(function(x){ return '<div class="kv"><span><b class="ty">'+x[0]+'</b><br>'+x[3]+'</span><b><span class="tag '+x[1]+'">'+x[2]+'</span></b></div>'; }).join("")+'</div><div class="two"><a class="btnl" href="../karton.html">Buka gudang karton</a><a class="btnl" href="../jrt/jrt-admin.html">Buka gudang jumbo roll</a></div></div>'+
+      '<div class="card"><h3>Kosongkan data</h3><div class="acc"><b>Data QC saja</b><p class="sub">Menghapus semua kedatangan, foto temuan, hasil lab, keputusan, dan spek. Isi gudang jumbo roll dan karton tetap.</p>'+(QS.confirm==="qc" ? '<div class="two"><button type="button" class="b-rej" id="reset-do">Ya, hapus</button><button type="button" id="reset-no">Batal</button></div>' : '<button type="button" class="wide badbtn" id="reset-qc">Kosongkan data QC</button>')+'</div>'+
+      '<div class="acc"><b>Data QC dan gudang jumbo roll</b><p class="sub">Gudang jumbo roll simulasi kembali ke isi awal, semua tugas dan data QC dihapus.'+(STORE.mode==="fb" ? ' <b class="warn-t">Mode online: data semua perangkat ikut terhapus.</b>' : '')+'</p>'+(QS.confirm==="all" ? '<div class="two"><button type="button" class="b-rej" id="reset-do">Ya, hapus semua</button><button type="button" id="reset-no">Batal</button></div>' : '<button type="button" class="wide badbtn" id="reset-all">Kosongkan semua</button>')+'</div></div>';
+  }
+
+  function render(){
+    $("#store-st").innerHTML = storeBadge(); $("#user-st").innerHTML = QX.userChip(); menu(); ensureArr(); $("#body").classList.remove("searching");
+    KQ.sync(); if(QS.view==="kar" && KQ.render()) return;
+    var v = QS.view==="kar" ? "home" : QS.view; if(v==="arr" && !QS.arr) v = QS.view = "home";
+    if(v==="arr"){
+      var fv = focusView(); document.body.className = fv ? "v-arr v-focus" : "v-arr";
+      if(fv){ $("#bar").innerHTML = ""; $("#next").innerHTML = ""; $("#tabs").innerHTML = ""; $("#body").innerHTML = toastHtml()+fv; return; }
+      renderBar(); renderNext(); renderTabs();
+      var st = stat(), et = expectedTotal(); if(QS.tab==="visual" && (st.vis<st.n || (et && st.dn<et))) $("#next").innerHTML = "";
+      var f = { visual:renderVisual, lab:renderLab, issue:renderIssue }[QS.tab] || renderVisual;
+      $("#body").innerHTML = f();
+    } else {
+      document.body.className = "v-page"; $("#bar").innerHTML = ""; $("#next").innerHTML = ""; $("#tabs").innerHTML = "";
+      var back = v==="new" ? '<button type="button" class="back" data-goto="home">&larr; Semua kedatangan</button>' : "";
+      var xv = QX.view(v) || QP.view(v); $("#body").innerHTML = back + (v==="new" ? renderNew() : v==="set" ? renderSet() : xv ? toastHtml()+xv : renderHome()); QP.after(v);
+    }
+  }
+  var PAGES = ["home","new","set","kar","riwayat","item","balist","ba","dash","prod","mesin","spec","specv"];
+  function menu(){
+    var v = { kar:"home", arr:"home", "new":"home", item:"riwayat", ba:"balist", mesin:"prod", specv:"spec" }[QS.view] || QS.view;
+    var M = [["home","Incoming"],["prod","Produksi"],["riwayat","Riwayat"],["balist","Berita acara"]], N = [["spec","Spesifikasi produk"],["dash","Dashboard"],["set","Master"]], b = function(c){ return function(m){ return '<button type="button" data-goto="'+m[0]+'"'+c+(v===m[0] ? ' aria-current="page"' : '')+'>'+m[1]+'</button>'; }; }, inN = N.some(function(m){ return m[0]===v; });
+    $("#menu").innerHTML = M.map(b("")).join("")+'<i class="mdiv"></i>'+N.map(b(' class="adm"')).join("")+'<button type="button" class="more" data-more="1" aria-expanded="'+!!QS.more+'"'+(inN ? ' aria-current="page"' : '')+'>Lainnya</button>'+(QS.more ? '<div class="morep">'+N.map(b("")).join("")+'</div>' : '');
+  }
+  function go(tab, back){
+    if(back && (tab==="arr" || tab==="kar")){ QS.view = tab; render(); toTop(); return; }
+    QS.cur = ""; QS.warn = ""; QS.det = ""; QS.confirm = ""; QS.labEdit = "";
+    if(tab==="new") QS.newf = {};
+    if(PAGES.indexOf(tab)>=0) QS.view = tab; else { QS.view = "arr"; QS.tab = tab; }
+    render(); if(window.scrollTo) window.scrollTo({ top:0 }); if(tab==="visual") focusScan();
+  }
+
+  function arrStat(arr){
+    var rs = qcRecsOf(arr), o = { n:rs.length, vis:0, samp:0, lab:0, wait:0, pend:0, dec:0 };
+    rs.forEach(function(r){ if(r.vis) o.vis++; if(r.samp){ o.samp++; if(r.samp.ts && !r.lab) o.wait++; } if(r.lab) o.lab++; }); o.pend = casesOf(rs).filter(function(c){ return c.open; }).length;;
+    return o;
+  }
+  // satu bentuk kartu kedatangan untuk jumbo roll dan karton
+  function arrCard(attr, type, no, st, meta, pct, tx){
+    return '<button type="button" class="arr-card" '+attr+'><div class="ttl"><span>'+esc(no)+'</span><span class="tag '+st[0]+'">'+st[1]+'</span></div><div class="meta"><b class="ty">'+type+'</b> '+esc(meta || "Data truk belum diisi")+'</div><div class="pline"><i><u style="width:'+Math.round(pct*100)+'%"></u></i><span>'+tx+'</span></div></button>';
+  }
+  function jrCards(){
+    return qcArrivals().map(function(x){
+      var a = qcArrRec(x.arr), rs = qcRecsOf(x.arr), st = arrStat(x.arr), ext = rs.filter(function(r){ return r.extra; }).length, tgt = Math.max((a.expect && a.expect.length) || a.sjCount || 0, rs.length-ext)+ext;
+      var s = st.pend ? ['crit', st.pend+' kasus perlu tindakan'] : st.vis<tgt || !st.n ? ['info', st.n ? 'Sedang dicek' : 'Belum mulai'] : !st.samp ? ['warn', 'Pilih roll untuk lab'] : st.lab<st.samp ? ['warn', 'Menunggu '+(st.samp-st.lab)+' hasil lab'] : ['ok', 'Selesai'];
+      return { type:"jr", dn:x.arr, rec:a, st:{ crit:"aksi", info:"cek", warn:"lab", ok:"done" }[s[0]], label:s[1], seq:a.seq, done:s[0]==="ok", html:arrCard('data-open-arr="'+esc(x.arr)+'"', "Jumbo roll", x.arr, s, [a.nopol, a.supplier].filter(Boolean).join(" · "), tgt ? st.vis/tgt : 0, st.vis+' dari '+tgt+' roll dicek'+(st.samp ? ' &middot; lab '+st.lab+' dari '+st.samp : '')) };
+    });
+  }
+  function cards(){ return jrCards().concat(KQ.cards()).sort(function(a, b){ return b.seq-a.seq; }); }
+  function renderHome(){
+    var all = cards(), h = toastHtml(), has = {}, w = KQ.waitHtml(), n = function(k){ return all.filter(function(x){ return x.st===k; }).length; };
+    all.forEach(function(x){ has[x.type] = 1; });
+    h += QX.head("Barang datang", "Cek jumbo roll, karton, dan plastik dari satu tempat.", '<button type="button" class="primary big" data-goto="new">+ Kedatangan baru</button>');
+    if(!all.length) return h+w+'<div class="card empty-big"><h3>Belum ada kedatangan</h3><p>Tekan <b>Kedatangan baru</b> lalu masukkan no surat jalan. Mau lihat tampilannya kalau sudah terisi?</p><button type="button" class="wide" id="demo-go">Isi dengan data contoh</button></div>';
+    h += '<div class="tiles t4">'+[["aksi","Perlu tindakan","crit"],["cek","Belum selesai dicek","info"],["lab","Menunggu lab","warn"],["done","Selesai","ok"]].map(function(t){ var c = n(t[0]); return '<button type="button" class="tile '+(c ? t[2] : '')+(QS.fs===t[0] ? ' on' : '')+'" data-fs="'+t[0]+'" aria-pressed="'+(QS.fs===t[0])+'"><b>'+c+'</b><span>'+t[1]+'</span></button>'; }).join("")+'</div>'+w;
+    if(Object.keys(has).length>1) h += '<div class="seg ft">'+[["", "Semua"], ["jr", "Jumbo roll"], ["karton", "Karton"], ["plastik", "Plastik"]].map(function(f){ return '<button type="button" data-ft="'+f[0]+'" class="'+((QS.ft||"")===f[0] ? 'on' : '')+'">'+f[1]+'</button>'; }).join("")+'</div>'; else QS.ft = "";
+    var L = all.filter(function(x){ return !QS.ft || x.type===QS.ft; }), g = function(l){ return '<div class="cg">'+l.map(function(x){ return x.html; }).join("")+'</div>'; };
+    if(QS.fs){ L = L.filter(function(x){ return x.st===QS.fs; }); return h+(L.length ? '<div style="margin-top:14px">'+g(L)+'</div>' : '<div class="empty">Tidak ada kedatangan di kelompok ini.</div>')+'<button type="button" class="plain wide" data-fs="'+QS.fs+'">Tampilkan semua</button>'; }
+    var op = L.filter(function(x){ return !x.done; }), dn = L.filter(function(x){ return x.done; }), o = isOpen("home-done", false);
+    h += '<h2 class="h-list">Perlu dikerjakan ('+op.length+')</h2>'+(op.length ? g(op) : '<p class="sub">Semua kedatangan sudah selesai.</p>');
+    if(dn.length) h += '<div class="card fold sec ok'+(o ? ' open' : '')+'">'+foldHead("home-done", o, "sec-h", '<span>Selesai</span><i>'+dn.length+'</i>')+'<div class="fb">'+g(dn)+'</div></div>';
+    return h;
+  }
+
+  /* ---------- aksi ---------- */
+  function saveLab(su){
+    var r = qcRec(su); if(!r) return; var vals = {}, any = false;
+    QC_PARAMS.forEach(function(p){ var el = document.querySelector('[data-lab="'+p.k+'"][data-su="'+su+'"]'); var v = el ? num(el.value) : null; vals[p.k] = v===null || isNaN(v) ? "" : v; if(vals[p.k]!=="") any = true; });
+    if(!any){ toast("crit", "Isi minimal satu angka hasil lab."); return render(); }
+    r.lab = { ts:Date.now(), by:QX.by(), vals:vals, note:"" }; var v0 = qcVerdict(r); QX.log(r, "Hasil lab", v0.state==="out" ? "Di luar batas: "+v0.out.join(", ") : v0.state==="ok" ? "Dalam batas" : "Spek belum diisi"); QC_PARAMS.forEach(function(p){ delete QS.draft[su+"|"+p.k]; }); QS.labEdit = ""; saveState();
+    var v = qcVerdict(r);
+    var o = v.state==="out", re = r.samp && r.samp.re;
+    toast(o ? "warn" : "ok", 'Hasil lab <b>'+esc(su)+'</b> tersimpan: '+(o ? '<b>di luar batas ('+esc(v.out.join(", "))+')</b>.' : v.state==="ok" ? '<b>dalam spek</b>.' : 'spek no material ini belum diisi, jadi belum ada pembanding.')+(re ? ' Sekarang pilih OK, Hold, atau Reject.' : o ? ' Roll masuk Perlu tindakan.' : ''));
+    afterCaseAction();
+    render();
+  }
+  function impSelected(){ return Object.keys(QS.impSel).filter(function(k){ return QS.impSel[k]; }); }
+  function syncImp(){ Array.prototype.forEach.call(document.querySelectorAll("#body [data-imp]"), function(c){ QS.impSel[c.getAttribute("data-imp")] = c.checked; }); }
+  function disp(kind){
+    syncImp(); var sel = impSelected(), note = $("#imp-note") ? $("#imp-note").value.trim() : "";
+    if(!sel.length){ toast("crit", "Centang dulu roll-nya."); return render(); }
+    sel.forEach(function(su){ qcSetDisp(su, kind, note); var r = qcRec(su); r.dispBy = QX.by(); QX.log(r, "Keputusan "+({ hold:"Hold", reject:"Reject", release:"OK" })[kind], note); }); saveState(); QS.impSel = {}; QS.note = "";
+    toast("ok", sel.length+' roll diputuskan <b>'+(kind==="hold" ? "Hold" : (kind==="reject" ? "Reject" : "OK"))+'</b>.'+(kind!=="release" ? ' Petugas gudang akan dapat peringatan kalau mengambil roll ini.' : ''));
+    afterCaseAction();
+    render();
+  }
+
+  function openJr(arr){ QS.arr = arr; QS.issue = ""; QS.impSel = {}; QS.open = ""; QS.hl = ""; QS.last = ""; QS.cur = ""; QS.det = ""; QS.fin = ""; QS.view = "arr"; var nx = nextStep(); QS.tab = (nx && nx.tab && nx.tab!=="new") ? nx.tab : "visual"; render(); toTop(); if(QS.tab==="visual") focusScan(); }
+  document.addEventListener("click", function(e){ var m = e.target.closest && e.target.closest("[data-more]"); if(m || QS.more){ QS.more = !!m && !QS.more; menu(); } });
+  document.addEventListener("click", function(e){
+    var t = e.target.closest ? e.target.closest("button") : e.target; if(!t || t.tagName!=="BUTTON") return;
+    var id = t.id, g = function(a){ return t.getAttribute(a); };
+    if(g("data-open-arr")){ openJr(g("data-open-arr")); return; }
+    if(g("data-fs")){ QS.fs = QS.fs===g("data-fs") ? "" : g("data-fs"); render(); return; }
+    if(g("data-goto")){ if(g("data-goto")==="issue"){ QS.issue = ""; QS.impSel = {}; } go(g("data-goto")); return; }
+    if(g("data-unreg")){ var ur = qcRec(g("data-unreg")); if(ur){ QX.drop(ur); TASKS.filter(function(x){ return x!==ur; }); saveState(); QS.last = ""; QS.open = ""; QS.cur = ""; QS.warn = ""; QS.det = ""; QS.confirm = ""; toast("info", "Scan "+esc(ur.su)+" dibatalkan."); render(); focusScan(); } return; }
+    if(KQ.click(t)) return;
+    if(t.hasAttribute("data-ft")){ QS.ft = g("data-ft"); render(); return; }
+    if(g("data-fty")){ QS.newf.type = g("data-fty"); QS.newf.no = QS.newf.no || $("#nf-no").value; render(); return; }
+    if(id==="nf-go"){ createArrival(); return; }
+    if(id==="sim-1"){ QS.viaCam = false; simScan(1); return; }
+    if(id==="sim-all"){ QS.viaCam = false; simScan(missingExpected().length || 8); return; }
+    var fh = e.target.closest("[data-fold]"); if(fh){ var bx = fh.parentNode, op = !bx.classList.contains("open"); bx.classList.toggle("open", op); fh.setAttribute("aria-expanded", op); QS.fold[fh.getAttribute("data-fold")] = op; return; }
+    if(g("data-warnok")){ QS.warn = ""; render(); return; }
+    if(g("data-vans")){
+      var su = g("data-vans"), pk = QC_VIS[+g("data-pi")].k, rr = qcRec(su); if(!rr) return;
+      var was = rr.chk && rr.chk[pk], val = was===g("data-val") ? "" : g("data-val");
+      answer(su, pk, val);
+      return;
+    }
+    if(g("data-vopen")){ var so = g("data-vopen"); qcVisOpen(so); QS.fin = ""; QS.cur = so; QS.det = ""; QS.tab = "visual"; saveState(); render(); if(window.scrollTo) window.scrollTo({ top:0 }); return; }
+    if(g("data-vclose")){ var fr = QS.fin && qcRec(QS.fin); if(fr && fr.vis && QS.cur===fr.su){ finRoll(fr); return; } QS.cur = ""; render(); toTop(); focusScan(); return; }
+    if(g("data-sjfill")){ findSj(g("data-sjfill")); return; }
+    if(id==="nf-find"){ findSj($("#nf-no").value); return; }
+    if(id==="nf-start"){ startFromSj(); return; }
+    if(g("data-labtog")){ var rl = qcRec(g("data-labtog")); if(rl && !rl.lab){ rl.samp = rl.samp ? null : { plan:true, ts:Date.now(), tag:"" }; QS.msg = null; saveState(); render(); } return; }
+    if(g("data-det")){ QS.det = g("data-det"); QS.confirm = ""; QS.labEdit = ""; QS.detY = window.pageYOffset||0; render(); toTop(); return; }
+    if(g("data-detx")){ QS.det = ""; QS.confirm = ""; QS.labEdit = ""; render(); if(window.scrollTo) window.scrollTo(0, QS.detY||0); return; }
+    if(g("data-delask")){ QS.confirm = "del"; render(); return; }
+    if(g("data-delno")){ QS.confirm = ""; render(); return; }
+    if(g("data-pick")){ QS.viaCam = false; scanCode(g("data-pick")); return; }
+    if(g("data-labopen")){ QS.labOpen = g("data-labopen"); render(); return; }
+    if(g("data-labedit")){ QS.labEdit = g("data-labedit"); render(); return; }
+    if(g("data-labeditx")){ QC_PARAMS.forEach(function(p){ delete QS.draft[QS.labEdit+"|"+p.k]; }); QS.labEdit = ""; render(); return; }
+    if(g("data-spopen")){ QS.spOpen = QS.spOpen===g("data-spopen") ? "" : g("data-spopen"); render(); return; }
+    if(id==="imp-oth"){ curRecs().forEach(function(r){ if(r.mat===QS.issue && !srcLines(r).length) QS.impSel[r.su] = true; }); render(); return; }
+    if(g("data-labsave")){ saveLab(g("data-labsave")); return; }
+    if(e.target.closest("[data-case]")){ QS.det = ""; QS.cur = ""; QS.note = ""; QS.issue = e.target.closest("[data-case]").getAttribute("data-case"); QS.impSel = {}; QS.view = "arr"; QS.tab = "issue"; render(); if(window.scrollTo) window.scrollTo({ top:0 }); return; }
+    if(g("data-spsave")){
+      var code = g("data-spsave"), sp = {};
+      QC_PARAMS.forEach(function(p){ var a = num(document.querySelector('[data-sp="'+code+'|'+p.k+'|0"]').value), b = num(document.querySelector('[data-sp="'+code+'|'+p.k+'|1"]').value); sp[p.k] = (a===null || isNaN(a)) && (b===null || isNaN(b)) ? null : [isNaN(a) ? null : a, isNaN(b) ? null : b]; });
+      qcSetSpec(code, sp); saveState(); QS.spOpen = ""; toast("ok", "Spek "+code+" tersimpan."); render(); return;
+    }
+    if(id==="arr-save"){ var a = qcArrRec(QS.arr); a.nopol = $("#arr-nopol").value.trim().toUpperCase(); a.supplier = $("#arr-sup").value.trim(); saveState(); toast("ok", "Data kedatangan tersimpan."); render(); return; }
+    if(id==="arr-start"){ var n = qcEnsureArrival(QS.arr); saveState(); toast("ok", n+" ID roll siap dicek."); render(); return; }
+    if(id==="act-demo"){ QS.view = "new"; findSj("SJ-DEMO-001"); if(window.scrollTo) window.scrollTo({ top:0 }); return; }
+    if(id==="v-go"){ QS.typed = true; QS.viaCam = false; scanCode($("#v-code").value); return; }
+    if(id==="v-cam"){ camScan(); return; }
+    if(id==="imp-all"){ curRecs().forEach(function(r){ if(r.mat===QS.issue) QS.impSel[r.su] = true; }); render(); return; }
+    if(id==="imp-untested"){ QS.impSel = {}; curRecs().forEach(function(r){ if(r.mat===QS.issue && !r.lab && !(r.labHist && r.labHist.length) && !r.samp) QS.impSel[r.su] = true; }); render(); return; }
+    if(id==="imp-none"){ QS.impSel = {}; render(); return; }
+    if(id==="imp-recheck"){
+      syncImp(); var rs = impSelected().map(qcRec).filter(Boolean); if(!rs.length){ toast("crit", "Centang dulu roll yang mau dicek lab ulang."); return render(); }
+      var n = 0; rs.forEach(function(r){ if(r.samp && !r.lab) return; if(r.lab){ r.labHist = (r.labHist||[]).concat([r.lab]); r.lab = null; } r.samp = { plan:true, ts:Date.now(), tag:"", re:true }; QX.log(r, "Cek lab ulang"); r.ts = Date.now(); n++; });
+      saveState(); QS.impSel = {};
+      toast("ok", n ? '<b>'+n+' roll</b> masuk cek ulang lab, status jadi <b>Menunggu cek ulang lab</b>. Isi hasilnya langsung di roll-nya.' : 'Roll yang dipilih sudah menunggu lab.'); render(); return;
+    }
+    if(id==="imp-hold"){ disp("hold"); return; }
+    if(id==="imp-reject"){ disp("reject"); return; }
+    if(id==="imp-release"){ disp("release"); return; }
+    if(id==="reset-qc"){ QS.confirm = "qc"; render(); return; }
+    if(id==="reset-all"){ QS.confirm = "all"; render(); return; }
+    if(id==="reset-no"){ QS.confirm = ""; render(); return; }
+    if(id==="reset-do"){
+      var kind = QS.confirm; QS.confirm = "";
+      TASKS.forEach(QX.drop);
+      if(kind==="all"){ resetAll(); }
+      else { TASKS = TASKS.filter(function(x){ return !/^qc/.test(x.kind||""); }); saveState(); }
+      QS.arr = ""; QS.issue = ""; QS.impSel = {}; QS.open = ""; QS.hl = ""; QS.flags = {}; QS.view = "set";
+      toast("ok", kind==="all" ? "Semua data direset: gudang kembali ke isi awal dan data QC kosong." : "Data QC dikosongkan. Gudang tidak diubah.");
+      render(); return;
+    }
+    if(id==="spec-demo"){ qcDemoSpec(); saveState(); toast("ok", "Spek contoh terisi (angka demo, ganti dengan spek asli)."); render(); return; }
+  });
+  document.addEventListener("input", function(e){
+    var t = e.target; if(!t.getAttribute) return;
+    if(KQ.input(t)) return;
+    if(t.id==="imp-note"){ QS.note = t.value; return; }
+    if(t.getAttribute("data-lab")){ var k = t.getAttribute("data-lab"), su = t.getAttribute("data-su"), r = qcRec(su); QS.draft[su+"|"+k] = t.value; if(r){ var st = inState(r, k, t.value); t.parentNode.className = st===false ? "out" : st ? "in" : ""; } return; }
+    if(t.getAttribute("data-find")){ var q = t.value.trim().toUpperCase(); $("#body").classList.toggle("searching", !!q); Array.prototype.forEach.call(document.querySelectorAll("#body .mgrp"), function(m){ var n = 0; Array.prototype.forEach.call(m.querySelectorAll("[data-row]"), function(x){ var ok = x.getAttribute("data-row").toUpperCase().indexOf(q)>=0; x.style.display = ok ? "" : "none"; if(ok) n++; }); m.style.display = n ? "" : "none"; }); Array.prototype.forEach.call(document.querySelectorAll("#body .sec"), function(c){ c.style.display = Array.prototype.some.call(c.querySelectorAll(".mgrp"), function(m){ return m.style.display!=="none"; }) ? "" : "none"; }); }
+  });
+  document.addEventListener("change", function(e){
+    var t = e.target;
+    if(t.id==="mp-sel"){ setMat(t.value); return; }
+    if(t.id==="v-mat"){ QS.mat = t.value; return; }
+    if(t.id==="arr-sel"){ QS.arr = t.value; QS.issue = ""; QS.impSel = {}; QS.open = ""; render(); return; }
+    if(t.getAttribute && t.getAttribute("data-imp")){ syncImp(); render(); return; }
+  });
+  document.addEventListener("keydown", function(e){ if(e.key==="Enter" && KQ.enter(e.target)){ e.preventDefault(); return; } if(e.key==="Enter" && e.target.id==="v-code"){ e.preventDefault(); QS.typed = true; QS.viaCam = false; scanCode(e.target.value); } if(e.key==="Enter" && e.target.id==="nf-no"){ e.preventDefault(); findSj(e.target.value); } });
+
+  KQ.init({ toast:toast, toastHtml:toastHtml, render:render, toTop:toTop, go:go, openCam:openCam, camOn:function(){ return !!CAM.inst; }, isOpen:isOpen, foldHead:foldHead, fmtN:fmtN, num:num, rng:rngTxt, age:ageTxt, card:arrCard,
+    found:function(){ return QS.newf.kar; }, newNo:function(){ var n = KQC.norm(QS.newf.no); QS.newf = {}; return n; },
+    soft:function(){ var ae = document.activeElement; if(ae && (ae.isContentEditable || (/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) && ae.type!=="file"))) return; render(); } });
+  QP.init({ toast:toast, render:render, toTop:toTop, go:go, openCam:openCam, camFormats:camFormats, view:function(){ return QS.view; }, soft:function(){ var ae = document.activeElement; if(ae && (ae.isContentEditable || (/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) && ae.type!=="file"))) return; render(); } });
+  QX.init({ toast:toast, render:render, go:go, view:function(){ return QS.view; }, cards:cards, fmtN:fmtN, problemLines:problemLines, rollNeeds:rollNeeds, valGrid:valGrid, openDn:function(j, dn){ if(j==="jr") openJr(dn); else KQ.open(dn); } });
+  initStore(function(why){
+    var ae = document.activeElement;
+    if(why==="remote" && ae && (ae.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))){ $("#store-st").innerHTML = storeBadge(); return; }
+    render();
+  });
+  render();
+})();
+</script>
+</body>
+</html>
